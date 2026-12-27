@@ -3,8 +3,8 @@ const DEFAULT_API_URL =
 
 const STORAGE_KEYS = {
   apiUrl: 'alerta_multas_api_url',
-  firebaseKey: 'alerta_multas_firebase_key',
-  session: 'alerta_multas_session'
+  clientId: 'alerta_multas_google_client_id',
+  session: 'alerta_multas_google_session'
 };
 
 let deferredInstallPrompt = null;
@@ -17,13 +17,13 @@ const $ = (id) => document.getElementById(id);
 function getConfig() {
   return {
     apiUrl: localStorage.getItem(STORAGE_KEYS.apiUrl) || DEFAULT_API_URL,
-    firebaseKey: localStorage.getItem(STORAGE_KEYS.firebaseKey) || ''
+    clientId: localStorage.getItem(STORAGE_KEYS.clientId) || ''
   };
 }
 
-function saveConfig(apiUrl, firebaseKey) {
+function saveConfig(apiUrl, clientId) {
   localStorage.setItem(STORAGE_KEYS.apiUrl, apiUrl.trim());
-  localStorage.setItem(STORAGE_KEYS.firebaseKey, firebaseKey.trim());
+  localStorage.setItem(STORAGE_KEYS.clientId, clientId.trim());
 }
 
 function saveSession(next) {
@@ -38,10 +38,19 @@ function saveSession(next) {
 function loadSession() {
   try {
     const raw = localStorage.getItem(STORAGE_KEYS.session);
-    return raw ? JSON.parse(raw) : null;
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed.expiresAt && Date.now() > parsed.expiresAt - 60_000) {
+      return null;
+    }
+    return parsed;
   } catch {
     return null;
   }
+}
+
+function getRedirectUri() {
+  return `${window.location.origin}${window.location.pathname}`;
 }
 
 function showBanner(text, type = 'ok') {
@@ -72,72 +81,75 @@ async function pingBackend() {
   }
 }
 
-async function firebaseAuth(mode, email, password, apiKey) {
-  const endpoint =
-    mode === 'signup'
-      ? 'https://identitytoolkit.googleapis.com/v1/accounts:signUp'
-      : 'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword';
+function startGoogleLogin() {
+  const clientId = $('cfg-client-id').value.trim();
+  const apiUrl = $('cfg-api-url').value.trim() || DEFAULT_API_URL;
+  if (!clientId) {
+    document.querySelector('.config-details').open = true;
+    showBanner('Ingresa tu Google OAuth Client ID (Web) en "Configuración de conexión".', 'err');
+    return;
+  }
 
-  const res = await fetch(`${endpoint}?key=${encodeURIComponent(apiKey)}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password, returnSecureToken: true })
+  saveConfig(apiUrl, clientId);
+
+  const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+  authUrl.searchParams.set('client_id', clientId);
+  authUrl.searchParams.set('redirect_uri', getRedirectUri());
+  authUrl.searchParams.set('response_type', 'token');
+  authUrl.searchParams.set('scope', 'openid email profile');
+  authUrl.searchParams.set('prompt', 'select_account');
+
+  window.location.assign(authUrl.toString());
+}
+
+async function consumeOAuthCallback() {
+  const rawHash = window.location.hash;
+  if (!rawHash || rawHash.length < 2) return null;
+
+  const params = new URLSearchParams(rawHash.slice(1));
+  const accessToken = params.get('access_token');
+  const error = params.get('error');
+  if (!accessToken && !error) return null;
+
+  window.history.replaceState(null, '', window.location.pathname + window.location.search);
+
+  if (error) {
+    throw new Error(`Google rechazó el inicio de sesión: ${params.get('error_description') || error}`);
+  }
+
+  const expiresIn = Number(params.get('expires_in') || '3600');
+  const profileRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+    headers: { Authorization: `Bearer ${accessToken}` }
   });
-
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data?.error?.message || 'ERROR_AUTENTICACION');
+  if (!profileRes.ok) {
+    throw new Error('No se pudo obtener tu perfil de Google.');
   }
+  const profile = await profileRes.json();
 
-  return {
-    idToken: data.idToken,
-    refreshToken: data.refreshToken,
-    email: data.email,
-    localId: data.localId
+  const next = {
+    accessToken,
+    email: String(profile.email || '').toLowerCase(),
+    name: String(profile.name || profile.email || ''),
+    picture: String(profile.picture || ''),
+    expiresAt: Date.now() + expiresIn * 1000
   };
+  saveSession(next);
+  return next;
 }
 
-async function refreshTokenIfNeeded() {
-  if (!session || !session.refreshToken) return;
-  const { firebaseKey } = getConfig();
-  if (!firebaseKey) return;
-
-  const res = await fetch(
-    `https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(firebaseKey)}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(session.refreshToken)}`
-    }
-  );
-  if (!res.ok) return;
-  const data = await res.json();
-  if (data.id_token) {
-    saveSession({
-      ...session,
-      idToken: data.id_token,
-      refreshToken: data.refresh_token || session.refreshToken
-    });
-  }
-}
-
-async function callApi(action, payload = {}, retried = false) {
+async function callApi(action, payload = {}) {
   const { apiUrl } = getConfig();
   const res = await fetch(apiUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({
       action,
-      idToken: session?.idToken || '',
+      accessToken: session?.accessToken || '',
       ...payload
     })
   });
 
   const data = await res.json();
-  if (!data.ok && data.error === 'TOKEN_FIREBASE_INVALIDO' && !retried) {
-    await refreshTokenIfNeeded();
-    return callApi(action, payload, true);
-  }
   if (!data.ok) {
     throw new Error(data.error || 'ERROR_API');
   }
@@ -255,36 +267,6 @@ function showAuth() {
   $('auth-view').classList.remove('hidden');
 }
 
-async function handleAuth(mode) {
-  const email = $('auth-email').value.trim();
-  const password = $('auth-password').value;
-  const firebaseKey = $('cfg-firebase-key').value.trim();
-  const apiUrl = $('cfg-api-url').value.trim();
-
-  if (!firebaseKey) {
-    document.querySelector('.config-details').open = true;
-    showBanner('Ingresa tu Firebase Web API Key en "Configuración de conexión".', 'err');
-    return;
-  }
-
-  saveConfig(apiUrl, firebaseKey);
-  const btn = mode === 'signup' ? $('btn-signup') : $('btn-login');
-  btn.disabled = true;
-
-  try {
-    const auth = await firebaseAuth(mode, email, password, firebaseKey);
-    saveSession(auth);
-    await callApi('sync_user');
-    showDashboard();
-    await loadCombinations();
-    showBanner('Sesión iniciada correctamente.', 'ok');
-  } catch (err) {
-    showBanner(`Error: ${err.message}`, 'err');
-  } finally {
-    btn.disabled = false;
-  }
-}
-
 async function handleAddCombo(e) {
   e.preventDefault();
   const placa = $('add-placa').value.trim().toUpperCase();
@@ -351,19 +333,24 @@ async function handleListClick(e) {
   }
 }
 
-function init() {
+async function init() {
   const cfg = getConfig();
   $('cfg-api-url').value = cfg.apiUrl;
-  $('cfg-firebase-key').value = cfg.firebaseKey;
+  $('cfg-client-id').value = cfg.clientId;
 
   pingBackend();
 
-  $('auth-form').addEventListener('submit', (e) => {
-    e.preventDefault();
-    handleAuth('login');
+  $('btn-google-login').addEventListener('click', startGoogleLogin);
+  $('btn-save-cfg').addEventListener('click', () => {
+    saveConfig($('cfg-api-url').value || DEFAULT_API_URL, $('cfg-client-id').value);
+    showBanner('Configuración guardada en este navegador.', 'ok');
+    pingBackend();
   });
-  $('btn-signup').addEventListener('click', () => handleAuth('signup'));
   $('btn-logout').addEventListener('click', () => {
+    const token = session?.accessToken;
+    if (token) {
+      fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(token)}`, { method: 'POST' }).catch(() => {});
+    }
     saveSession(null);
     combinations = [];
     checkResults = {};
@@ -395,8 +382,21 @@ function init() {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
+  try {
+    const oauthSession = await consumeOAuthCallback();
+    if (oauthSession) {
+      await callApi('sync_user');
+      showDashboard();
+      await loadCombinations();
+      showBanner('Sesión iniciada con Google.', 'ok');
+      return;
+    }
+  } catch (err) {
+    showBanner(err.message, 'err');
+  }
+
   const saved = loadSession();
-  if (saved?.idToken) {
+  if (saved?.accessToken) {
     session = saved;
     showDashboard();
     loadCombinations().catch(() => {

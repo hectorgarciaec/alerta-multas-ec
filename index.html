@@ -20,7 +20,7 @@
         <img src="./icon.svg" alt="Alerta Multas" class="brand-icon" />
         <div>
           <h1>Alerta Multas EC</h1>
-          <p class="subtitle">Revisión automática cada hora</p>
+          <p class="subtitle">Revisión automática cada hora • Google Sheets</p>
         </div>
       </div>
       <div id="user-actions" class="hidden">
@@ -30,45 +30,36 @@
 
     <div id="banner" class="banner hidden" role="status"></div>
 
-    <!-- Vista de acceso / configuración -->
+    <!-- Vista de acceso con Google (sin Firebase, igual que Lista de Compras) -->
     <main id="auth-view" class="card">
       <h2>Iniciar sesión</h2>
       <p class="muted">
-        Inicia sesión con tu cuenta de Firebase para administrar tus combinaciones de placa, cédula y correo.
+        Inicia sesión con tu cuenta de Google para administrar tus combinaciones de placa, cédula y correo. Tus datos se guardan directamente en tu Google Sheet.
       </p>
 
       <div class="api-status" id="api-status">Verificando backend de Apps Script…</div>
 
-      <form id="auth-form" class="form-stack">
-        <label>
-          <span>Correo</span>
-          <input id="auth-email" type="email" autocomplete="email" placeholder="tu@correo.com" required />
-        </label>
-        <label>
-          <span>Contraseña</span>
-          <input id="auth-password" type="password" autocomplete="current-password" minlength="6" placeholder="••••••" required />
-        </label>
+      <div class="form-stack">
+        <button id="btn-google-login" class="btn btn-primary" type="button">
+          Continuar con Google
+        </button>
 
         <details class="config-details">
-          <summary>Configuración de conexión (Firebase & API)</summary>
+          <summary>Configuración de conexión (Google Client ID & Apps Script)</summary>
           <div class="form-stack" style="margin-top: 12px;">
             <label>
-              <span>Firebase Web API Key</span>
-              <input id="cfg-firebase-key" type="text" placeholder="AIzaSy..." required />
+              <span>Google OAuth Client ID (Web)</span>
+              <input id="cfg-client-id" type="text" placeholder="1234567890-xxx.apps.googleusercontent.com" />
             </label>
             <label>
               <span>URL de Web App (Apps Script)</span>
               <input id="cfg-api-url" type="url" required />
             </label>
-            <small class="muted">Estos datos se guardan únicamente en este navegador.</small>
+            <small class="muted">Puedes reutilizar el mismo ID de cliente Web de Google Cloud que usas en Lista de Compras. Se guarda solo en este navegador.</small>
+            <button id="btn-save-cfg" class="btn btn-secondary btn-sm" type="button">Guardar configuración</button>
           </div>
         </details>
-
-        <div class="btn-row">
-          <button id="btn-login" class="btn btn-primary" type="submit">Entrar</button>
-          <button id="btn-signup" class="btn btn-secondary" type="button">Crear cuenta</button>
-        </div>
-      </form>
+      </div>
     </main>
 
     <!-- Vista principal -->
@@ -113,7 +104,7 @@
 
     <footer class="footer">
       <button id="btn-install" class="btn btn-ghost btn-sm hidden" type="button">Instalar en este dispositivo</button>
-      <p class="muted small">App independiente • Consulta pública ANT Ecuador</p>
+      <p class="muted small">App independiente • GitHub Pages + Google Apps Script + Google Sheets</p>
     </footer>
   </div>
 
