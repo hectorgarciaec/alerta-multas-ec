@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Alerta Multas" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <title>Alerta Multas EC</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img src="./icon.svg" alt="Alerta Multas" class="brand-icon" />
+        <div>
+          <h1>Alerta Multas EC</h1>
+          <p class="subtitle">Revisión automática cada hora</p>
+        </div>
+      </div>
+      <div id="user-actions" class="hidden">
+        <button id="btn-logout" class="btn btn-ghost btn-sm" type="button">Salir</button>
+      </div>
+    </header>
+
+    <div id="banner" class="banner hidden" role="status"></div>
+
+    <!-- Vista de acceso / configuración -->
+    <main id="auth-view" class="card">
+      <h2>Iniciar sesión</h2>
+      <p class="muted">
+        Inicia sesión con tu cuenta de Firebase para administrar tus combinaciones de placa, cédula y correo.
+      </p>
+
+      <div class="api-status" id="api-status">Verificando backend de Apps Script…</div>
+
+      <form id="auth-form" class="form-stack">
+        <label>
+          <span>Correo</span>
+          <input id="auth-email" type="email" autocomplete="email" placeholder="tu@correo.com" required />
+        </label>
+        <label>
+          <span>Contraseña</span>
+          <input id="auth-password" type="password" autocomplete="current-password" minlength="6" placeholder="••••••" required />
+        </label>
+
+        <details class="config-details">
+          <summary>Configuración de conexión (Firebase & API)</summary>
+          <div class="form-stack" style="margin-top: 12px;">
+            <label>
+              <span>Firebase Web API Key</span>
+              <input id="cfg-firebase-key" type="text" placeholder="AIzaSy..." required />
+            </label>
+            <label>
+              <span>URL de Web App (Apps Script)</span>
+              <input id="cfg-api-url" type="url" required />
+            </label>
+            <small class="muted">Estos datos se guardan únicamente en este navegador.</small>
+          </div>
+        </details>
+
+        <div class="btn-row">
+          <button id="btn-login" class="btn btn-primary" type="submit">Entrar</button>
+          <button id="btn-signup" class="btn btn-secondary" type="button">Crear cuenta</button>
+        </div>
+      </form>
+    </main>
+
+    <!-- Vista principal -->
+    <main id="dashboard-view" class="hidden">
+      <section class="card summary-bar">
+        <div>
+          <strong id="user-email-label">—</strong>
+          <p class="muted small">Cada correo recibe únicamente las multas de su propia combinación.</p>
+        </div>
+        <div class="btn-row-tight">
+          <button id="btn-refresh" class="btn btn-ghost btn-sm" type="button">Actualizar</button>
+          <button id="btn-toggle-add" class="btn btn-primary btn-sm" type="button">+ Agregar combinación</button>
+        </div>
+      </section>
+
+      <section id="add-panel" class="card hidden">
+        <div class="panel-head">
+          <h2>Nueva combinación</h2>
+          <button id="btn-close-add" class="btn btn-ghost btn-sm" type="button">Cerrar</button>
+        </div>
+        <form id="add-form" class="form-stack">
+          <label>
+            <span>Placa</span>
+            <input id="add-placa" type="text" placeholder="ABC1234" maxlength="8" required />
+          </label>
+          <label>
+            <span>Cédula</span>
+            <input id="add-cedula" type="tel" inputmode="numeric" placeholder="0912345678" maxlength="10" required />
+          </label>
+          <label>
+            <span>Correo de alertas</span>
+            <input id="add-correo" type="email" placeholder="alertas@correo.com" required />
+          </label>
+          <div class="btn-row">
+            <button id="btn-save-combo" class="btn btn-primary" type="submit">Guardar combinación</button>
+          </div>
+        </form>
+      </section>
+
+      <section id="combo-list" class="combo-list"></section>
+    </main>
+
+    <footer class="footer">
+      <button id="btn-install" class="btn btn-ghost btn-sm hidden" type="button">Instalar en este dispositivo</button>
+      <p class="muted small">App independiente • Consulta pública ANT Ecuador</p>
+    </footer>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
