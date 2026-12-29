@@ -3,7 +3,7 @@
 Aplicación web progresiva (instalable en Android e iPhone) conectada al backend unificado de Google Apps Script **`Alerta Multas`**.
 
 ## Funcionalidades
-- Inicio de sesión / registro con Firebase Authentication.
+- Inicio de sesión con Google OAuth 2.0 (sin Firebase).
 - Agregar múltiples combinaciones (`placa` + `cédula` + `correo`).
 - Aislamiento por combinación: al correo registrado llegan **únicamente** las multas de esa placa y cédula.
 - Botón **`Verificar ahora`** en cada combinación para consultar al instante.
@@ -13,7 +13,7 @@ Aplicación web progresiva (instalable en Android e iPhone) conectada al backend
 1. Crea un repositorio en GitHub llamado `alerta-multas-ec` (público o privado según tu plan).
 2. Sube el contenido de esta carpeta `web/` a la rama `main`:
    ```powershell
-   cd "G:\Mi unidad\Proyectos\Alerta multas\web"
+   cd web
    git init -b main
    git add .
    git commit -m "feat: initial Alerta Multas EC PWA"
