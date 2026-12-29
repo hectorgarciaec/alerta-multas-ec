@@ -1,6 +1,9 @@
 const DEFAULT_API_URL =
   'https://script.google.com/macros/s/AKfycby5N3NW2NX52OC39r0LRrO8l1c-jgE7zGwyim-7yo58UOwsLtL_LICovIfwF042WT3V/exec';
 
+const DEFAULT_GOOGLE_CLIENT_ID =
+  '938805880043-ojng7hm3l678kp4nb6n4m3baps5q5kg3.apps.googleusercontent.com';
+
 const STORAGE_KEYS = {
   apiUrl: 'alerta_multas_api_url',
   clientId: 'alerta_multas_google_client_id',
@@ -17,7 +20,7 @@ const $ = (id) => document.getElementById(id);
 function getConfig() {
   return {
     apiUrl: localStorage.getItem(STORAGE_KEYS.apiUrl) || DEFAULT_API_URL,
-    clientId: localStorage.getItem(STORAGE_KEYS.clientId) || ''
+    clientId: localStorage.getItem(STORAGE_KEYS.clientId) || DEFAULT_GOOGLE_CLIENT_ID
   };
 }
 
@@ -82,7 +85,7 @@ async function pingBackend() {
 }
 
 function startGoogleLogin() {
-  const clientId = $('cfg-client-id').value.trim();
+  const clientId = $('cfg-client-id').value.trim() || DEFAULT_GOOGLE_CLIENT_ID;
   const apiUrl = $('cfg-api-url').value.trim() || DEFAULT_API_URL;
   if (!clientId) {
     document.querySelector('.config-details').open = true;
