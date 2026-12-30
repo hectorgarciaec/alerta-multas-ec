@@ -1,12 +1,12 @@
 {
   "name": "Alerta Multas",
   "short_name": "Alerta Multas",
-  "description": "Monitorea tus citaciones de tránsito por placa, cédula y correo con alertas automáticas.",
+  "description": "Monitorea citaciones de tránsito por placa, cédula y correo con alertas automáticas.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f4f6fb",
-  "theme_color": "#2563eb",
+  "background_color": "#ffffff",
+  "theme_color": "#0f766e",
   "orientation": "portrait-primary",
   "icons": [
     {

@@ -14,7 +14,9 @@ let deferredInstallPrompt = null;
 let session = null;
 let combinations = [];
 let checkResults = {};
-let activeTab = 'home';
+let selectedFilterId = 'ALL';
+let collapsedIds = {};
+let editingComboId = null;
 
 const $ = (id) => document.getElementById(id);
 
@@ -44,9 +46,7 @@ function loadSession() {
     const raw = localStorage.getItem(STORAGE_KEYS.session);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (parsed.expiresAt && Date.now() > parsed.expiresAt - 60_000) {
-      return null;
-    }
+    if (parsed.expiresAt && Date.now() > parsed.expiresAt - 60_000) return null;
     return parsed;
   } catch {
     return null;
@@ -63,7 +63,42 @@ function showBanner(text, type = 'ok') {
   el.className = `toast ${type}`;
   el.classList.remove('hidden');
   clearTimeout(showBanner._t);
-  showBanner._t = setTimeout(() => el.classList.add('hidden'), 4500);
+  showBanner._t = setTimeout(() => el.classList.add('hidden'), 5000);
+}
+
+function formatTimeNow() {
+  return new Date().toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit', hour12: false });
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function splitList(value) {
+  if (Array.isArray(value)) return value.map((v) => String(v || '').trim()).filter(Boolean);
+  return String(value || '')
+    .split(/[,;\n]+/)
+    .map((v) => v.trim())
+    .filter(Boolean);
+}
+
+function getComboPlacas(c) {
+  return c.placas && c.placas.length ? c.placas : splitList(c.placa);
+}
+
+function getComboCedulasMask(c) {
+  return c.cedulasEnmascaradas && c.cedulasEnmascaradas.length
+    ? c.cedulasEnmascaradas
+    : splitList(c.cedulaEnmascarada);
+}
+
+function getComboCorreos(c) {
+  return c.correos && c.correos.length ? c.correos : splitList(c.correo);
 }
 
 async function pingBackend() {
@@ -75,15 +110,15 @@ async function pingBackend() {
     const res = await fetch(apiUrl);
     const data = await res.json();
     if (data && data.ok) {
-      statusEl.textContent = 'Conectado y listo para monitorear';
-      dotEl.className = 'status-dot ok';
+      statusEl.textContent = 'Conectado y operativo';
+      dotEl.className = 'dot ok';
     } else {
       statusEl.textContent = 'Respuesta inesperada del servicio';
-      dotEl.className = 'status-dot err';
+      dotEl.className = 'dot err';
     }
   } catch {
     statusEl.textContent = 'Sin conexión en este momento';
-    dotEl.className = 'status-dot err';
+    dotEl.className = 'dot err';
   }
 }
 
@@ -156,25 +191,10 @@ async function callApi(action, payload = {}) {
   return data;
 }
 
-function escapeHtml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function updateStats() {
-  const total = combinations.length;
-  const pending = combinations.reduce((acc, c) => acc + Number(c.ultimoTotalPendientes || 0), 0);
-  const ok = combinations.filter(
-    (c) => c.ultimoEstado === 'OK' && Number(c.ultimoTotalPendientes || 0) === 0
-  ).length;
-
-  $('stat-total').textContent = String(total);
-  $('stat-pending').textContent = String(pending);
-  $('stat-ok').textContent = String(ok);
+/* ==================== Popovers & Modals ==================== */
+function closeAllPopovers() {
+  $('overflow-popover').classList.add('hidden');
+  $('profile-popover').classList.add('hidden');
 }
 
 function renderProfile() {
@@ -183,7 +203,7 @@ function renderProfile() {
   $('user-name-label').textContent = name;
   $('user-email-label').textContent = email;
 
-  const avatar = $('user-avatar');
+  const avatar = $('btn-avatar');
   if (session?.picture) {
     avatar.innerHTML = `<img src="${escapeHtml(session.picture)}" alt="${escapeHtml(name)}" referrerpolicy="no-referrer" />`;
   } else {
@@ -191,119 +211,278 @@ function renderProfile() {
   }
 }
 
-function switchTab(tab) {
-  activeTab = tab;
-  $('tab-home').classList.toggle('hidden', tab !== 'home');
-  $('tab-settings').classList.toggle('hidden', tab !== 'settings');
-  $('fab-add').classList.toggle('hidden', tab !== 'home');
+function createMultiInputRow(containerId, kind, value = '', allowRemove = true) {
+  const container = $(containerId);
+  const row = document.createElement('div');
+  row.className = 'multi-row';
 
-  document.querySelectorAll('.nav-item[data-tab]').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.tab === tab);
-  });
+  const input = document.createElement('input');
+  const idx = container.children.length;
 
-  $('header-subtitle').textContent =
-    tab === 'home' ? 'Revisión automática cada hora' : 'Cuenta y preferencias';
+  if (kind === 'placa') {
+    input.id = idx === 0 ? 'placa-input-0' : '';
+    input.type = 'text';
+    input.placeholder = 'Ej: ABC1234';
+    input.maxLength = 8;
+    input.value = value;
+  } else if (kind === 'cedula') {
+    input.id = idx === 0 ? 'cedula-input-0' : '';
+    input.type = 'tel';
+    input.inputMode = 'numeric';
+    input.placeholder = '0912345678';
+    input.maxLength = 10;
+    input.value = value;
+  } else {
+    input.id = idx === 0 ? 'correo-input-0' : '';
+    input.type = 'email';
+    input.placeholder = 'alertas@correo.com';
+    input.value = value;
+  }
+
+  row.appendChild(input);
+
+  if (allowRemove) {
+    const rm = document.createElement('button');
+    rm.type = 'button';
+    rm.className = 'btn-remove-row';
+    rm.textContent = '×';
+    rm.title = 'Quitar';
+    rm.addEventListener('click', () => {
+      if (container.children.length > 1) row.remove();
+      else input.value = '';
+    });
+    row.appendChild(rm);
+  }
+
+  container.appendChild(row);
+  return input;
 }
 
-function openAddModal() {
-  $('add-correo').value = session?.email || '';
-  $('add-modal').classList.remove('hidden');
-  setTimeout(() => $('add-placa').focus(), 60);
+function resetMultiInputs(containerId, kind, values = []) {
+  const container = $(containerId);
+  container.innerHTML = '';
+  const list = values.length ? values : [''];
+  list.forEach((v, i) => createMultiInputRow(containerId, kind, v, i > 0));
 }
 
-function closeAddModal() {
-  $('add-modal').classList.add('hidden');
+function collectMultiInputs(containerId) {
+  return Array.from($(containerId).querySelectorAll('input'))
+    .map((el) => el.value.trim())
+    .filter(Boolean);
+}
+
+function openComboModal(combo = null) {
+  closeAllPopovers();
+  editingComboId = combo ? combo.id : null;
+  $('combo-modal-title').textContent = combo ? 'Editar combinación' : 'Nueva combinación';
+
+  if (combo) {
+    resetMultiInputs('placas-inputs', 'placa', getComboPlacas(combo));
+    resetMultiInputs('cedulas-inputs', 'cedula', getComboCedulasMask(combo).map(() => ''));
+    // Nota: por privacidad la API solo devuelve cédula enmascarada; permite ingresar nuevas o dejarlas si no se cambian
+    $('cedulas-inputs').querySelector('input').placeholder =
+      `Actual: ${combo.cedulaEnmascarada || '—'} (deja vacío para conservar)`;
+    resetMultiInputs('correos-inputs', 'correo', getComboCorreos(combo));
+  } else {
+    resetMultiInputs('placas-inputs', 'placa', ['']);
+    resetMultiInputs('cedulas-inputs', 'cedula', ['']);
+    resetMultiInputs('correos-inputs', 'correo', [session?.email || '']);
+  }
+
+  $('combo-modal').classList.remove('hidden');
+  setTimeout(() => $('placas-inputs').querySelector('input')?.focus(), 60);
+}
+
+function closeComboModal() {
+  $('combo-modal').classList.add('hidden');
+  editingComboId = null;
+}
+
+function openSelectorModal() {
+  closeAllPopovers();
+  const list = $('selector-list');
+  const items = [
+    {
+      id: 'ALL',
+      title: 'Todas las combinaciones',
+      meta: `${combinations.length} registrada(s)`
+    },
+    ...combinations.map((c) => ({
+      id: c.id,
+      title: getComboPlacas(c).join(', ') || 'Sin placa',
+      meta: `${Number(c.ultimoTotalPendientes || 0)} pendiente(s)`
+    }))
+  ];
+
+  list.innerHTML = items
+    .map(
+      (it) => `
+      <button class="selector-item ${selectedFilterId === it.id ? 'active' : ''}" data-select-id="${escapeHtml(it.id)}" type="button">
+        <strong>${escapeHtml(it.title)}</strong>
+        <span>${escapeHtml(it.meta)}${selectedFilterId === it.id ? ' ✓' : ''}</span>
+      </button>
+    `
+    )
+    .join('');
+
+  $('selector-modal').classList.remove('hidden');
+}
+
+/* ==================== Rendering ==================== */
+function renderFilterPills() {
+  const totalPending = combinations.reduce((acc, c) => acc + Number(c.ultimoTotalPendientes || 0), 0);
+  const pills = [
+    {
+      id: 'ALL',
+      title: 'Todas',
+      value: `${totalPending} multa(s)`
+    },
+    ...combinations.map((c) => ({
+      id: c.id,
+      title: getComboPlacas(c).join(', ') || 'Grupo',
+      value:
+        c.ultimoEstado === 'ERROR'
+          ? 'Error'
+          : `${Number(c.ultimoTotalPendientes || 0)} pend.`
+    }))
+  ];
+
+  $('filter-pills').innerHTML = pills
+    .map(
+      (p) => `
+      <button class="pill-tab ${selectedFilterId === p.id ? 'active' : ''}" data-filter-id="${escapeHtml(p.id)}" type="button">
+        <span class="pill-title">${escapeHtml(p.title)}</span>
+        <span class="pill-value">${escapeHtml(p.value)}</span>
+      </button>
+    `
+    )
+    .join('');
 }
 
 function renderCombinations() {
-  updateStats();
+  if (selectedFilterId !== 'ALL' && !combinations.some((c) => c.id === selectedFilterId)) {
+    selectedFilterId = 'ALL';
+  }
+  renderFilterPills();
+
   const list = $('combo-list');
+  const visible =
+    selectedFilterId === 'ALL'
+      ? combinations
+      : combinations.filter((c) => c.id === selectedFilterId);
 
   if (!combinations.length) {
     list.innerHTML = `
       <div class="empty-state">
-        <div class="empty-icon">🚗</div>
-        <p style="margin:0;font-weight:700;color:#0f172a;">Aún no tienes combinaciones</p>
-        <p class="small muted" style="margin-top:6px;">
-          Agrega una placa, cédula y correo para recibir alertas automáticas.
-        </p>
-        <button class="btn btn-primary btn-sm" style="margin-top:16px;" data-action="open-add" type="button">
-          + Agregar primera combinación
-        </button>
+        <h3>Aún no tienes combinaciones</h3>
+        <p>Pulsa <strong>+ Combinación</strong> para registrar una o varias placas, cédulas y correos.</p>
+        <button class="btn-outline-pill" data-action="new-combo" type="button">+ Agregar combinación</button>
       </div>
     `;
     return;
   }
 
-  list.innerHTML = combinations
+  list.innerHTML = visible
     .map((c) => {
-      const hasPending = Number(c.ultimoTotalPendientes || 0) > 0;
-      const pillClass =
+      const placas = getComboPlacas(c);
+      const cedulas = getComboCedulasMask(c);
+      const correos = getComboCorreos(c);
+      const isCollapsed = Boolean(collapsedIds[c.id]);
+      const pendingCount = Number(c.ultimoTotalPendientes || 0);
+
+      const badgeClass =
         c.ultimoEstado === 'ERROR'
-          ? 'pill-err'
+          ? 'badge-err'
           : c.ultimoEstado === 'OK'
-            ? hasPending
-              ? 'pill-warn'
-              : 'pill-ok'
-            : 'pill-idle';
-      const pillLabel =
+            ? pendingCount > 0
+              ? 'badge-warn'
+              : 'badge-ok'
+            : 'badge-idle';
+      const badgeLabel =
         c.ultimoEstado === 'ERROR'
           ? 'Error'
           : c.ultimoEstado === 'OK'
-            ? hasPending
-              ? `${c.ultimoTotalPendientes} pendiente(s)`
+            ? pendingCount > 0
+              ? `${pendingCount} pendiente(s)`
               : 'Sin multas'
             : 'Sin revisar';
 
       const result = checkResults[c.id];
-      let resultHtml = '';
+      let feedbackHtml = '';
       if (result) {
         if (!result.ok) {
-          resultHtml = `<div class="result-box err"><strong>No se pudo consultar:</strong> ${escapeHtml(result.error || result.detalle)}</div>`;
+          feedbackHtml = `<div class="alert-box err">${escapeHtml(result.error || result.detalle)}</div>`;
         } else {
           const items = (result.citaciones || [])
             .map(
               (m) => `
               <div class="citation-item">
                 <div><strong>${escapeHtml(m.entidad || 'Citación')}</strong>${m.citacion ? ` • ${escapeHtml(m.citacion)}` : ''}</div>
-                <div class="small muted">${escapeHtml(m.fechaEmision || '')}${m.total ? ` • Total: ${escapeHtml(m.total)}` : ''}${m.puntos ? ` • Puntos: ${escapeHtml(m.puntos)}` : ''}</div>
-                ${m.articulo ? `<div class="small" style="margin-top:2px;">${escapeHtml(m.articulo)}</div>` : ''}
+                <div style="font-size:0.8rem;opacity:0.85;">${escapeHtml(m.fechaEmision || '')}${m.total ? ` • Total: ${escapeHtml(m.total)}` : ''}${m.puntos ? ` • Puntos: ${escapeHtml(m.puntos)}` : ''}</div>
+                ${m.articulo ? `<div style="font-size:0.82rem;margin-top:2px;">${escapeHtml(m.articulo)}</div>` : ''}
               </div>`
             )
             .join('');
-
-          resultHtml = `
-            <div class="result-box">
-              <div><strong>${escapeHtml(result.detalle)}</strong></div>
-              <div class="small muted" style="margin-top:2px;">Correo enviado a ${escapeHtml(result.correo)}: ${result.emailEnviado ? 'Sí' : 'No'}</div>
+          feedbackHtml = `
+            <div class="alert-box ok">
+              <strong>${escapeHtml(result.detalle)}</strong>
+              <div style="font-size:0.8rem;margin-top:2px;">Correo enviado: ${result.emailEnviado ? 'Sí' : 'No'}</div>
               ${items}
-            </div>
-          `;
+            </div>`;
         }
+      } else if (c.ultimoEstado === 'ERROR' && c.ultimoDetalle) {
+        feedbackHtml = `<div class="alert-box err">${escapeHtml(c.ultimoDetalle)}</div>`;
       }
 
-      return `
-        <article class="combo-card" data-id="${escapeHtml(c.id)}">
-          <div class="combo-top">
-            <div>
-              <div class="plate-box">${escapeHtml(c.placa)}</div>
-              <div class="combo-sub">Cédula: ${escapeHtml(c.cedulaEnmascarada)}</div>
+      const bodyHtml = isCollapsed
+        ? ''
+        : `
+          <div class="group-body">
+            <div class="data-row">
+              <div class="data-label">Placa(s)</div>
+              <div class="chip-wrap">
+                ${placas.length ? placas.map((p) => `<span class="value-chip plate">${escapeHtml(p)}</span>`).join('') : '<span class="last-check-text">—</span>'}
+              </div>
             </div>
-            <span class="status-pill ${pillClass}">${escapeHtml(pillLabel)}</span>
+            <div class="data-row">
+              <div class="data-label">Cédula(s)</div>
+              <div class="chip-wrap">
+                ${cedulas.length ? cedulas.map((d) => `<span class="value-chip">${escapeHtml(d)}</span>`).join('') : '<span class="last-check-text">—</span>'}
+              </div>
+            </div>
+            <div class="data-row">
+              <div class="data-label">Correo(s)</div>
+              <div class="chip-wrap">
+                ${correos.length ? correos.map((m) => `<span class="value-chip">${escapeHtml(m)}</span>`).join('') : '<span class="last-check-text">—</span>'}
+              </div>
+            </div>
+            ${feedbackHtml}
+            <div class="card-footer-bar">
+              <span class="last-check-text">Última revisión: ${escapeHtml(c.ultimaRevision || 'Aún no revisada')}</span>
+              <button class="btn-verify" data-action="check" data-id="${escapeHtml(c.id)}" type="button">Verificar ahora</button>
+            </div>
           </div>
-          <div class="combo-meta">
-            <div><strong>Correo:</strong> ${escapeHtml(c.correo)}</div>
-            <div><strong>Última revisión:</strong> ${escapeHtml(c.ultimaRevision || 'Aún no revisada')}</div>
+        `;
+
+      return `
+        <article class="group-card" data-id="${escapeHtml(c.id)}">
+          <div class="group-head">
+            <div class="group-head-left">
+              <button class="collapse-btn" data-action="toggle-collapse" data-id="${escapeHtml(c.id)}" type="button" aria-label="Mostrar u ocultar">${isCollapsed ? '+' : '−'}</button>
+              <h3 class="group-title">${escapeHtml(placas.join(', ') || 'Combinación')}</h3>
+              <span class="group-badge ${badgeClass}">${escapeHtml(badgeLabel)}</span>
+            </div>
+            <div class="group-actions">
+              <button class="row-icon-btn" data-action="edit" data-id="${escapeHtml(c.id)}" type="button" title="Editar" aria-label="Editar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              </button>
+              <button class="row-icon-btn del" data-action="delete" data-id="${escapeHtml(c.id)}" type="button" title="Eliminar" aria-label="Eliminar">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+              </button>
+              <button class="square-add-btn" data-action="edit" data-id="${escapeHtml(c.id)}" type="button" title="Agregar placa, cédula o correo">+</button>
+            </div>
           </div>
-          ${resultHtml}
-          <div class="combo-actions">
-            <button class="btn btn-primary btn-sm btn-flex" data-action="check" data-id="${escapeHtml(c.id)}" type="button">
-              Verificar ahora
-            </button>
-            <button class="btn btn-danger-soft btn-sm" data-action="delete" data-id="${escapeHtml(c.id)}" type="button">
-              Eliminar
-            </button>
-          </div>
+          ${bodyHtml}
         </article>
       `;
     })
@@ -313,6 +492,7 @@ function renderCombinations() {
 async function loadCombinations() {
   const data = await callApi('list_combinations');
   combinations = data.combinaciones || [];
+  $('last-sync-label').textContent = `Última: ${formatTimeNow()}`;
   renderCombinations();
 }
 
@@ -320,7 +500,6 @@ function showDashboard() {
   $('auth-view').classList.add('hidden');
   $('dashboard-view').classList.remove('hidden');
   renderProfile();
-  switchTab(activeTab);
 }
 
 function showAuth() {
@@ -328,63 +507,98 @@ function showAuth() {
   $('auth-view').classList.remove('hidden');
 }
 
-async function handleAddCombo(e) {
+/* ==================== Handlers ==================== */
+async function handleComboSubmit(e) {
   e.preventDefault();
-  const placa = $('add-placa').value.trim().toUpperCase();
-  const cedula = $('add-cedula').value.replace(/\D/g, '');
-  const correo = $('add-correo').value.trim().toLowerCase();
+  const placas = collectMultiInputs('placas-inputs').map((p) => p.toUpperCase());
+  const cedulas = collectMultiInputs('cedulas-inputs').map((d) => d.replace(/\D/g, '')).filter(Boolean);
+  const correos = collectMultiInputs('correos-inputs').map((m) => m.toLowerCase());
+
+  if (!placas.length && !cedulas.length) {
+    showBanner('Ingresa al menos una placa o cédula.', 'err');
+    return;
+  }
+  if (!correos.length) {
+    showBanner('Ingresa al menos un correo.', 'err');
+    return;
+  }
 
   const btn = $('btn-save-combo');
   btn.disabled = true;
   btn.textContent = 'Guardando…';
   try {
-    await callApi('add_combination', { placa, cedula, correo });
-    $('add-form').reset();
-    closeAddModal();
+    if (editingComboId) {
+      await callApi('update_combination', {
+        combinationId: editingComboId,
+        placas,
+        cedulas,
+        correos
+      });
+      showBanner('Combinación actualizada.', 'ok');
+    } else {
+      await callApi('add_combination', { placas, cedulas, correos });
+      showBanner('Combinación guardada.', 'ok');
+    }
+    closeComboModal();
     await loadCombinations();
-    showBanner(`Combinación ${placa} guardada.`, 'ok');
   } catch (err) {
-    showBanner(`No se pudo guardar: ${err.message}`, 'err');
+    showBanner(err.message, 'err');
   } finally {
     btn.disabled = false;
-    btn.textContent = 'Guardar';
+    btn.textContent = 'Guardar combinación';
+  }
+}
+
+async function checkSingleCombo(id, btnEl = null) {
+  const original = btnEl ? btnEl.textContent : '';
+  if (btnEl) {
+    btnEl.disabled = true;
+    btnEl.textContent = 'Verificando…';
+  }
+  try {
+    const data = await callApi('check_combination', { combinationId: id });
+    checkResults[id] = data.resultado;
+    await loadCombinations();
+    showBanner(
+      data.resultado.ok
+        ? `Verificación completada para ${data.resultado.placa}.`
+        : data.resultado.error || data.resultado.detalle,
+      data.resultado.ok ? 'ok' : 'err'
+    );
+  } catch (err) {
+    showBanner(`Error al verificar: ${err.message}`, 'err');
+  } finally {
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.textContent = original;
+    }
   }
 }
 
 async function handleListClick(e) {
   const btn = e.target.closest('button[data-action]');
   if (!btn) return;
-
   const action = btn.dataset.action;
-  if (action === 'open-add') {
-    openAddModal();
-    return;
-  }
-
   const id = btn.dataset.id;
 
-  if (action === 'check') {
-    const original = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = 'Verificando…';
-    try {
-      const data = await callApi('check_combination', { combinationId: id });
-      checkResults[id] = data.resultado;
-      await loadCombinations();
-      showBanner(
-        data.resultado.ok
-          ? `Verificación completada para ${data.resultado.placa}.`
-          : `Error verificando ${data.resultado.placa}: ${data.resultado.error}`,
-        data.resultado.ok ? 'ok' : 'err'
-      );
-    } catch (err) {
-      showBanner(`Error al verificar: ${err.message}`, 'err');
-    } finally {
-      btn.disabled = false;
-      btn.textContent = original;
-    }
+  if (action === 'new-combo') {
+    openComboModal(null);
+    return;
   }
-
+  if (action === 'toggle-collapse') {
+    collapsedIds[id] = !collapsedIds[id];
+    renderCombinations();
+    return;
+  }
+  if (action === 'edit') {
+    const combo = combinations.find((c) => c.id === id);
+    if (combo) openComboModal(combo);
+    return;
+  }
+  if (action === 'check') {
+    await checkSingleCombo(id, btn);
+    return;
+  }
   if (action === 'delete') {
     if (!confirm('¿Eliminar esta combinación de tus alertas?')) return;
     btn.disabled = true;
@@ -401,20 +615,22 @@ async function handleListClick(e) {
   }
 }
 
-async function triggerInstall() {
-  if (!deferredInstallPrompt) return;
-  deferredInstallPrompt.prompt();
-  await deferredInstallPrompt.userChoice;
-  deferredInstallPrompt = null;
-  $('install-card').classList.add('hidden');
-  $('btn-install-auth').classList.add('hidden');
+async function handleCheckAll() {
+  closeAllPopovers();
+  if (!combinations.length) {
+    showBanner('No hay combinaciones para verificar.', 'err');
+    return;
+  }
+  showBanner(`Verificando ${combinations.length} combinación(es)…`, 'ok');
+  for (const c of combinations) {
+    await checkSingleCombo(c.id);
+  }
 }
 
 async function init() {
   const cfg = getConfig();
   $('cfg-api-url').value = cfg.apiUrl;
   $('cfg-client-id').value = cfg.clientId;
-
   pingBackend();
 
   $('btn-google-login').addEventListener('click', startGoogleLogin);
@@ -422,7 +638,88 @@ async function init() {
     saveConfig($('cfg-api-url').value || DEFAULT_API_URL, $('cfg-client-id').value || DEFAULT_GOOGLE_CLIENT_ID);
     showBanner('Configuración guardada.', 'ok');
     pingBackend();
+    $('advanced-modal').classList.add('hidden');
   });
+
+  // Topbar popovers
+  $('btn-overflow-menu').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const wasHidden = $('overflow-popover').classList.contains('hidden');
+    closeAllPopovers();
+    if (wasHidden) $('overflow-popover').classList.remove('hidden');
+  });
+  $('btn-avatar').addEventListener('click', (e) => {
+    e.stopPropagation();
+    const wasHidden = $('profile-popover').classList.contains('hidden');
+    closeAllPopovers();
+    if (wasHidden) $('profile-popover').classList.remove('hidden');
+  });
+  document.addEventListener('click', () => closeAllPopovers());
+
+  // Overflow menu actions
+  $('menu-add-combo').addEventListener('click', () => openComboModal(null));
+  $('menu-check-all').addEventListener('click', handleCheckAll);
+  $('menu-advanced').addEventListener('click', () => {
+    closeAllPopovers();
+    pingBackend();
+    $('advanced-modal').classList.remove('hidden');
+  });
+  $('menu-refresh').addEventListener('click', () => {
+    closeAllPopovers();
+    loadCombinations().then(() => showBanner('Sincronizado.', 'ok')).catch((e) => showBanner(e.message, 'err'));
+  });
+  $('menu-install').addEventListener('click', async () => {
+    if (!deferredInstallPrompt) return;
+    deferredInstallPrompt.prompt();
+    await deferredInstallPrompt.userChoice;
+    deferredInstallPrompt = null;
+    $('menu-install').classList.add('hidden');
+  });
+
+  // Buttons
+  $('btn-top-add').addEventListener('click', () => openComboModal(null));
+  $('btn-pill-add').addEventListener('click', () => openComboModal(null));
+  $('btn-top-refresh').addEventListener('click', () => {
+    loadCombinations().then(() => showBanner('Sincronizado.', 'ok')).catch((e) => showBanner(e.message, 'err'));
+  });
+  $('btn-selector-modal').addEventListener('click', openSelectorModal);
+  $('btn-close-selector').addEventListener('click', () => $('selector-modal').classList.add('hidden'));
+  $('btn-selector-create').addEventListener('click', () => {
+    $('selector-modal').classList.add('hidden');
+    openComboModal(null);
+  });
+  $('selector-list').addEventListener('click', (e) => {
+    const item = e.target.closest('button[data-select-id]');
+    if (!item) return;
+    selectedFilterId = item.dataset.selectId;
+    $('selector-modal').classList.add('hidden');
+    renderCombinations();
+  });
+  $('filter-pills').addEventListener('click', (e) => {
+    const tab = e.target.closest('button[data-filter-id]');
+    if (!tab) return;
+    selectedFilterId = tab.dataset.filterId;
+    renderCombinations();
+  });
+
+  // Combo modal + "+" multi inputs
+  $('btn-close-combo').addEventListener('click', closeComboModal);
+  $('btn-close-advanced').addEventListener('click', () => $('advanced-modal').classList.add('hidden'));
+  $('combo-modal').addEventListener('click', (e) => {
+    if (e.target === $('combo-modal')) closeComboModal();
+  });
+  $('selector-modal').addEventListener('click', (e) => {
+    if (e.target === $('selector-modal')) $('selector-modal').classList.add('hidden');
+  });
+  $('advanced-modal').addEventListener('click', (e) => {
+    if (e.target === $('advanced-modal')) $('advanced-modal').classList.add('hidden');
+  });
+  $('btn-add-placa').addEventListener('click', () => createMultiInputRow('placas-inputs', 'placa', '', true).focus());
+  $('btn-add-cedula').addEventListener('click', () => createMultiInputRow('cedulas-inputs', 'cedula', '', true).focus());
+  $('btn-add-correo').addEventListener('click', () => createMultiInputRow('correos-inputs', 'correo', '', true).focus());
+  $('combo-form').addEventListener('submit', handleComboSubmit);
+  $('combo-list').addEventListener('click', handleListClick);
+
   $('btn-logout').addEventListener('click', () => {
     const token = session?.accessToken;
     if (token) {
@@ -431,38 +728,22 @@ async function init() {
     saveSession(null);
     combinations = [];
     checkResults = {};
-    activeTab = 'home';
+    selectedFilterId = 'ALL';
+    closeAllPopovers();
     showAuth();
   });
-  $('btn-refresh').addEventListener('click', () => {
-    loadCombinations()
-      .then(() => showBanner('Lista actualizada.', 'ok'))
-      .catch((e) => showBanner(e.message, 'err'));
-  });
 
-  $('fab-add').addEventListener('click', openAddModal);
-  $('nav-add').addEventListener('click', openAddModal);
-  $('btn-open-add-inline').addEventListener('click', openAddModal);
-  $('btn-close-add').addEventListener('click', closeAddModal);
-  $('btn-cancel-add').addEventListener('click', closeAddModal);
-  $('add-modal').addEventListener('click', (e) => {
-    if (e.target === $('add-modal')) closeAddModal();
+  // Scroll-to-top button
+  window.addEventListener('scroll', () => {
+    $('btn-scroll-top').classList.toggle('hidden', window.scrollY < 260);
   });
-  $('add-form').addEventListener('submit', handleAddCombo);
-  $('combo-list').addEventListener('click', handleListClick);
-
-  document.querySelectorAll('.nav-item[data-tab]').forEach((btn) => {
-    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
-  });
+  $('btn-scroll-top').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredInstallPrompt = e;
-    $('install-card').classList.remove('hidden');
-    $('btn-install-auth').classList.remove('hidden');
+    $('menu-install').classList.remove('hidden');
   });
-  $('btn-install').addEventListener('click', triggerInstall);
-  $('btn-install-auth').addEventListener('click', triggerInstall);
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#2563eb" />
+  <meta name="theme-color" content="#0f766e" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Alerta Multas" />
@@ -14,212 +14,265 @@
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <div class="app-viewport">
-    <div id="banner" class="toast hidden" role="status" aria-live="polite"></div>
+  <div id="banner" class="toast hidden" role="status" aria-live="polite"></div>
 
-    <!-- Pantalla de acceso (limpia, estilo app móvil) -->
-    <section id="auth-view" class="auth-screen">
-      <div class="auth-card">
-        <div class="auth-logo-wrap">
-          <img src="./icon.svg" alt="Alerta Multas" class="auth-logo" />
+  <!-- Pantalla de acceso (mismo estilo exacto que Listas de Compras) -->
+  <section id="auth-view" class="auth-screen">
+    <div class="auth-inner">
+      <div class="auth-logo-wrap">
+        <img src="./icon.svg" alt="Alerta Multas" class="auth-logo" />
+      </div>
+      <h1 class="auth-title">Alerta Multas</h1>
+      <p class="auth-desc">
+        Organiza tus placas y cédulas, monitorea citaciones en tiempo real y recibe alertas automáticas en tu correo.
+      </p>
+
+      <div class="auth-features">
+        <div class="auth-feature-card">
+          <div class="auth-feature-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="8" y1="13" x2="16" y2="13"/>
+              <line x1="8" y1="17" x2="13" y2="17"/>
+            </svg>
+          </div>
+          <div>
+            <strong>100 % en Google Sheets</strong>
+            <p>Tus combinaciones y revisiones se guardan en tu hoja de Google.</p>
+          </div>
         </div>
-        <h1 class="auth-title">Alerta Multas</h1>
-        <p class="auth-desc">
-          Controla tus citaciones de tránsito en un solo lugar y recibe alertas automáticas en tu correo.
-        </p>
 
-        <ul class="feature-list">
-          <li>
-            <span class="feature-dot blue">✓</span>
-            <span>Revisión automática cada hora</span>
-          </li>
-          <li>
-            <span class="feature-dot green">✓</span>
-            <span>Varias combinaciones de placa y cédula</span>
-          </li>
-          <li>
-            <span class="feature-dot amber">✓</span>
-            <span>Alertas privadas en cada correo registrado</span>
-          </li>
-        </ul>
+        <div class="auth-feature-card">
+          <div class="auth-feature-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+              <circle cx="9" cy="7" r="4"/>
+              <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+          </div>
+          <div>
+            <strong>Alertas aisladas</strong>
+            <p>Cada correo recibe únicamente las multas de su propia combinación.</p>
+          </div>
+        </div>
 
-        <button id="btn-google-login" class="btn-google" type="button">
-          <svg class="google-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <div class="auth-feature-card">
+          <div class="auth-feature-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"/>
+              <polyline points="12 7 12 12 15.5 14"/>
+            </svg>
+          </div>
+          <div>
+            <strong>Revisión automática</strong>
+            <p>Verifica placas, cédulas y correos cada hora sin esfuerzo.</p>
+          </div>
+        </div>
+      </div>
+
+      <button id="btn-google-login" class="btn-google-teal" type="button">
+        <span class="google-badge">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
             <path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.46a5.52 5.52 0 0 1-2.4 3.62v3.01h3.88c2.27-2.09 3.58-5.17 3.58-8.84z"/>
             <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.94-2.9l-3.88-3.01c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.76-2.11-6.7-4.95H1.29v3.1A12 12 0 0 0 12 24z"/>
             <path fill="#FBBC05" d="M5.3 14.29a7.18 7.18 0 0 1 0-4.58v-3.1H1.29a12 12 0 0 0 0 10.78l4.01-3.1z"/>
             <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.43-3.43A11.96 11.96 0 0 0 12 0 12 12 0 0 0 1.29 6.61l4.01 3.1C6.24 6.87 8.88 4.76 12 4.76z"/>
           </svg>
-          <span>Continuar con Google</span>
-        </button>
-
-        <button id="btn-install-auth" class="btn-install-link hidden" type="button">
-          Instalar app en este dispositivo
-        </button>
-      </div>
-    </section>
-
-    <!-- Aplicación principal -->
-    <div id="dashboard-view" class="app-container hidden">
-      <header class="app-header">
-        <div class="header-brand">
-          <img src="./icon.svg" alt="Alerta Multas" class="header-icon" />
-          <div>
-            <h1 class="header-title">Alerta Multas</h1>
-            <p id="header-subtitle" class="header-sub">Monitoreo activo</p>
-          </div>
-        </div>
-        <button id="btn-refresh" class="icon-btn" type="button" title="Actualizar" aria-label="Actualizar">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
-            <polyline points="21 3 21 9 15 9"/>
-          </svg>
-        </button>
-      </header>
-
-      <main class="app-main">
-        <!-- Pestaña Inicio -->
-        <section id="tab-home" class="tab-view">
-          <div class="stats-row">
-            <div class="stat-card">
-              <span class="stat-value" id="stat-total">0</span>
-              <span class="stat-label">Combinaciones</span>
-            </div>
-            <div class="stat-card">
-              <span class="stat-value accent-amber" id="stat-pending">0</span>
-              <span class="stat-label">Pendientes</span>
-            </div>
-            <div class="stat-card">
-              <span class="stat-value accent-green" id="stat-ok">0</span>
-              <span class="stat-label">Al día</span>
-            </div>
-          </div>
-
-          <div class="section-head">
-            <h2>Mis combinaciones</h2>
-            <button id="btn-open-add-inline" class="btn-chip" type="button">+ Nueva</button>
-          </div>
-
-          <section id="combo-list" class="combo-list"></section>
-        </section>
-
-        <!-- Pestaña Ajustes -->
-        <section id="tab-settings" class="tab-view hidden">
-          <div class="section-head">
-            <h2>Ajustes</h2>
-          </div>
-
-          <div class="settings-card profile-card">
-            <div class="avatar" id="user-avatar">A</div>
-            <div class="profile-info">
-              <strong id="user-name-label">—</strong>
-              <span id="user-email-label" class="muted small">—</span>
-            </div>
-          </div>
-
-          <div class="settings-card">
-            <div class="setting-row">
-              <div>
-                <strong>Estado del servicio</strong>
-                <p id="api-status" class="muted small">Verificando conexión…</p>
-              </div>
-              <span id="api-dot" class="status-dot"></span>
-            </div>
-          </div>
-
-          <div class="settings-card hidden" id="install-card">
-            <div class="setting-row">
-              <div>
-                <strong>Instalar Alerta Multas</strong>
-                <p class="muted small">Agrégala a tu pantalla de inicio para abrirla como app.</p>
-              </div>
-              <button id="btn-install" class="btn btn-primary btn-sm" type="button">Instalar</button>
-            </div>
-          </div>
-
-          <details class="settings-card advanced-box">
-            <summary>Opciones avanzadas de conexión</summary>
-            <div class="form-stack" style="margin-top: 14px;">
-              <label>
-                <span>Google OAuth Client ID (Web)</span>
-                <input id="cfg-client-id" type="text" placeholder="Client ID (.apps.googleusercontent.com)" />
-              </label>
-              <label>
-                <span>URL de la API</span>
-                <input id="cfg-api-url" type="url" required />
-              </label>
-              <button id="btn-save-cfg" class="btn btn-secondary btn-sm" type="button">Guardar cambios</button>
-            </div>
-          </details>
-
-          <button id="btn-logout" class="btn btn-danger-outline btn-block" type="button">
-            Cerrar sesión
-          </button>
-        </section>
-      </main>
-
-      <!-- Botón flotante (+) -->
-      <button id="fab-add" class="fab" type="button" aria-label="Agregar combinación" title="Agregar combinación">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
-          <line x1="12" y1="5" x2="12" y2="19"/>
-          <line x1="5" y1="12" x2="19" y2="12"/>
-        </svg>
+        </span>
+        <span>Continuar con Google</span>
       </button>
 
-      <!-- Barra de navegación inferior -->
-      <nav class="bottom-nav" aria-label="Navegación principal">
-        <button class="nav-item active" data-tab="home" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 10.5L12 3l9 7.5"/>
-            <path d="M5 10v10h14V10"/>
+      <p class="auth-footnote">Tus datos se guardan exclusivamente en tu Google Drive.</p>
+    </div>
+  </section>
+
+  <!-- Aplicación principal -->
+  <div id="dashboard-view" class="app-shell hidden">
+    <!-- Topbar estilo Listas de Compras -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="btn-selector-modal" class="title-trigger" type="button">
+          <span>Alerta Multas</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="6 9 12 15 18 9"/>
           </svg>
-          <span>Inicio</span>
         </button>
-        <button class="nav-item" id="nav-add" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="9"/>
-            <line x1="12" y1="8" x2="12" y2="16"/>
-            <line x1="8" y1="12" x2="16" y2="12"/>
+
+        <div class="menu-anchor">
+          <button id="btn-overflow-menu" class="icon-plain" type="button" aria-label="Opciones">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <circle cx="12" cy="5" r="1.8"/>
+              <circle cx="12" cy="12" r="1.8"/>
+              <circle cx="12" cy="19" r="1.8"/>
+            </svg>
+          </button>
+
+          <div id="overflow-popover" class="popover-menu hidden">
+            <button id="menu-add-combo" class="popover-item" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+              <span>Agregar combinación</span>
+            </button>
+            <button id="menu-check-all" class="popover-item" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+              <span>Verificar todas</span>
+            </button>
+            <button id="menu-advanced" class="popover-item" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span>Opciones de conexión</span>
+            </button>
+            <button id="menu-install" class="popover-item hidden" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Instalar aplicación</span>
+            </button>
+            <div class="popover-divider"></div>
+            <button id="menu-refresh" class="popover-item" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+              <div class="popover-two-line">
+                <span>Sincronizar ahora</span>
+                <small id="last-sync-label">Última: —</small>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button id="btn-top-add" class="circle-add" type="button" title="Nueva combinación" aria-label="Nueva combinación">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
           </svg>
-          <span>Agregar</span>
         </button>
-        <button class="nav-item" data-tab="settings" type="button">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="3"/>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+
+        <button id="btn-top-refresh" class="icon-plain" type="button" title="Sincronizar" aria-label="Sincronizar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="5" width="18" height="14" rx="2"/>
+            <polyline points="3 7 12 13 21 7"/>
           </svg>
-          <span>Ajustes</span>
         </button>
-      </nav>
+
+        <div class="menu-anchor">
+          <button id="btn-avatar" class="avatar-btn" type="button" aria-label="Perfil">A</button>
+          <div id="profile-popover" class="popover-menu popover-right hidden">
+            <div class="profile-head">
+              <strong id="user-name-label">—</strong>
+              <span id="user-email-label">—</span>
+            </div>
+            <div class="popover-divider"></div>
+            <button id="btn-logout" class="popover-item danger" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                <polyline points="16 17 21 12 16 7"/>
+                <line x1="21" y1="12" x2="9" y2="12"/>
+              </svg>
+              <span>Cerrar sesión</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Barra de pestañas tipo pills (Mi Comisariato / Titán -> Combinaciones) -->
+    <div class="tabs-bar">
+      <div id="filter-pills" class="pills-scroll"></div>
+      <button id="btn-pill-add" class="btn-outline-pill" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="5" width="18" height="14" rx="2"/>
+          <line x1="12" y1="9" x2="12" y2="15"/>
+          <line x1="9" y1="12" x2="15" y2="12"/>
+        </svg>
+        <span>+ Combinación</span>
+      </button>
     </div>
 
-    <!-- Modal tipo hoja inferior para agregar combinación -->
-    <div id="add-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="add-modal-title">
-      <div class="modal-sheet">
-        <div class="sheet-handle"></div>
-        <div class="panel-head">
-          <h2 id="add-modal-title">Nueva combinación</h2>
-          <button id="btn-close-add" class="icon-btn-sm" type="button" aria-label="Cerrar">✕</button>
-        </div>
-        <form id="add-form" class="form-stack">
-          <label>
-            <span>Placa del vehículo</span>
-            <input id="add-placa" type="text" placeholder="Ej: ABC1234" maxlength="8" autocomplete="off" required />
-          </label>
-          <label>
-            <span>Número de cédula</span>
-            <input id="add-cedula" type="tel" inputmode="numeric" placeholder="0912345678" maxlength="10" required />
-          </label>
-          <label>
-            <span>Correo para recibir alertas</span>
-            <input id="add-correo" type="email" placeholder="nombre@correo.com" required />
-          </label>
-          <p class="muted small">Cada correo recibe únicamente las citaciones de esta combinación.</p>
-          <div class="modal-actions">
-            <button id="btn-cancel-add" class="btn btn-secondary" type="button">Cancelar</button>
-            <button id="btn-save-combo" class="btn btn-primary" type="submit">Guardar</button>
+    <!-- Contenido principal -->
+    <main class="main-content">
+      <div id="combo-list" class="group-list"></div>
+    </main>
+
+    <!-- Botón subir (igual que en captura de Listas de Compras) -->
+    <button id="btn-scroll-top" class="scroll-top-btn hidden" type="button" aria-label="Volver arriba">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="19" x2="12" y2="5"/>
+        <polyline points="5 12 12 5 19 12"/>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Modal selector de combinaciones ("Tus listas de compras") -->
+  <div id="selector-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>Tus combinaciones</h2>
+        <button id="btn-close-selector" class="modal-close" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <div id="selector-list" class="selector-list"></div>
+      <button id="btn-selector-create" class="btn-dashed" type="button">+ Crear nueva combinación</button>
+    </div>
+  </div>
+
+  <!-- Modal crear / editar combinación con "+" junto a Placa, Cédula y Correo -->
+  <div id="combo-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="combo-modal-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="combo-modal-title">Nueva combinación</h2>
+        <button id="btn-close-combo" class="modal-close" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <form id="combo-form" class="form-stack">
+        <div class="field-group">
+          <div class="field-group-head">
+            <label for="placa-input-0">Placa(s)</label>
+            <button id="btn-add-placa" class="btn-mini-plus" type="button" title="Agregar otra placa" aria-label="Agregar otra placa">+</button>
           </div>
-        </form>
+          <div id="placas-inputs" class="multi-inputs"></div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-group-head">
+            <label for="cedula-input-0">Cédula(s)</label>
+            <button id="btn-add-cedula" class="btn-mini-plus" type="button" title="Agregar otra cédula" aria-label="Agregar otra cédula">+</button>
+          </div>
+          <div id="cedulas-inputs" class="multi-inputs"></div>
+        </div>
+
+        <div class="field-group">
+          <div class="field-group-head">
+            <label for="correo-input-0">Correo(s) de alertas</label>
+            <button id="btn-add-correo" class="btn-mini-plus" type="button" title="Agregar otro correo" aria-label="Agregar otro correo">+</button>
+          </div>
+          <div id="correos-inputs" class="multi-inputs"></div>
+        </div>
+
+        <p class="hint-text">Cada correo registrado recibirá únicamente las multas de las placas y cédulas de esta combinación.</p>
+
+        <button id="btn-save-combo" class="btn-teal-submit" type="submit">Guardar combinación</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal opciones avanzadas -->
+  <div id="advanced-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>Opciones de conexión</h2>
+        <button id="btn-close-advanced" class="modal-close" type="button" aria-label="Cerrar">×</button>
+      </div>
+      <div class="form-stack">
+        <div class="status-inline">
+          <span id="api-dot" class="dot"></span>
+          <span id="api-status">Verificando conexión…</span>
+        </div>
+        <div class="field-group">
+          <label for="cfg-client-id">Google OAuth Client ID (Web)</label>
+          <input id="cfg-client-id" type="text" placeholder="Client ID (.apps.googleusercontent.com)" />
+        </div>
+        <div class="field-group">
+          <label for="cfg-api-url">URL de la API</label>
+          <input id="cfg-api-url" type="url" required />
+        </div>
+        <button id="btn-save-cfg" class="btn-teal-submit" type="button">Guardar cambios</button>
       </div>
     </div>
   </div>
