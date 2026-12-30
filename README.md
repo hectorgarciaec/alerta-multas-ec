@@ -1,4 +1,4 @@
-# Alerta Multas EC — PWA
+# Alerta Multas — PWA
 
 Aplicación web progresiva (instalable en Android e iPhone) conectada al backend unificado de Google Apps Script **`Alerta Multas`**.
 

@@ -3,109 +3,225 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#2563eb" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Alerta Multas" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icon.svg" />
-  <title>Alerta Multas EC</title>
+  <title>Alerta Multas</title>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
-  <div class="app-shell">
-    <header class="topbar">
-      <div class="brand">
-        <img src="./icon.svg" alt="Alerta Multas" class="brand-icon" />
-        <div>
-          <h1>Alerta Multas EC</h1>
-          <p class="subtitle">Revisión automática cada hora • Google Sheets</p>
+  <div class="app-viewport">
+    <div id="banner" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- Pantalla de acceso (limpia, estilo app móvil) -->
+    <section id="auth-view" class="auth-screen">
+      <div class="auth-card">
+        <div class="auth-logo-wrap">
+          <img src="./icon.svg" alt="Alerta Multas" class="auth-logo" />
         </div>
-      </div>
-      <div id="user-actions" class="hidden">
-        <button id="btn-logout" class="btn btn-ghost btn-sm" type="button">Salir</button>
-      </div>
-    </header>
+        <h1 class="auth-title">Alerta Multas</h1>
+        <p class="auth-desc">
+          Controla tus citaciones de tránsito en un solo lugar y recibe alertas automáticas en tu correo.
+        </p>
 
-    <div id="banner" class="banner hidden" role="status"></div>
+        <ul class="feature-list">
+          <li>
+            <span class="feature-dot blue">✓</span>
+            <span>Revisión automática cada hora</span>
+          </li>
+          <li>
+            <span class="feature-dot green">✓</span>
+            <span>Varias combinaciones de placa y cédula</span>
+          </li>
+          <li>
+            <span class="feature-dot amber">✓</span>
+            <span>Alertas privadas en cada correo registrado</span>
+          </li>
+        </ul>
 
-    <!-- Vista de acceso con Google (sin Firebase, igual que Lista de Compras) -->
-    <main id="auth-view" class="card">
-      <h2>Iniciar sesión</h2>
-      <p class="muted">
-        Inicia sesión con tu cuenta de Google para administrar tus combinaciones de placa, cédula y correo. Tus datos se guardan directamente en tu Google Sheet.
-      </p>
-
-      <div class="api-status" id="api-status">Verificando backend de Apps Script…</div>
-
-      <div class="form-stack">
-        <button id="btn-google-login" class="btn btn-primary" type="button">
-          Continuar con Google
+        <button id="btn-google-login" class="btn-google" type="button">
+          <svg class="google-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.46a5.52 5.52 0 0 1-2.4 3.62v3.01h3.88c2.27-2.09 3.58-5.17 3.58-8.84z"/>
+            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.94-2.9l-3.88-3.01c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.76-2.11-6.7-4.95H1.29v3.1A12 12 0 0 0 12 24z"/>
+            <path fill="#FBBC05" d="M5.3 14.29a7.18 7.18 0 0 1 0-4.58v-3.1H1.29a12 12 0 0 0 0 10.78l4.01-3.1z"/>
+            <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.43-3.43A11.96 11.96 0 0 0 12 0 12 12 0 0 0 1.29 6.61l4.01 3.1C6.24 6.87 8.88 4.76 12 4.76z"/>
+          </svg>
+          <span>Continuar con Google</span>
         </button>
 
-        <details class="config-details">
-          <summary>Configuración de conexión (Google Client ID & Apps Script)</summary>
-          <div class="form-stack" style="margin-top: 12px;">
-            <label>
-              <span>Google OAuth Client ID (Web)</span>
-              <input id="cfg-client-id" type="text" placeholder="1234567890-xxx.apps.googleusercontent.com" />
-            </label>
-            <label>
-              <span>URL de Web App (Apps Script)</span>
-              <input id="cfg-api-url" type="url" required />
-            </label>
-            <small class="muted">Puedes reutilizar el mismo ID de cliente Web de Google Cloud que usas en Lista de Compras. Se guarda solo en este navegador.</small>
-            <button id="btn-save-cfg" class="btn btn-secondary btn-sm" type="button">Guardar configuración</button>
-          </div>
-        </details>
+        <button id="btn-install-auth" class="btn-install-link hidden" type="button">
+          Instalar app en este dispositivo
+        </button>
       </div>
-    </main>
+    </section>
 
-    <!-- Vista principal -->
-    <main id="dashboard-view" class="hidden">
-      <section class="card summary-bar">
-        <div>
-          <strong id="user-email-label">—</strong>
-          <p class="muted small">Cada correo recibe únicamente las multas de su propia combinación.</p>
+    <!-- Aplicación principal -->
+    <div id="dashboard-view" class="app-container hidden">
+      <header class="app-header">
+        <div class="header-brand">
+          <img src="./icon.svg" alt="Alerta Multas" class="header-icon" />
+          <div>
+            <h1 class="header-title">Alerta Multas</h1>
+            <p id="header-subtitle" class="header-sub">Monitoreo activo</p>
+          </div>
         </div>
-        <div class="btn-row-tight">
-          <button id="btn-refresh" class="btn btn-ghost btn-sm" type="button">Actualizar</button>
-          <button id="btn-toggle-add" class="btn btn-primary btn-sm" type="button">+ Agregar combinación</button>
-        </div>
-      </section>
+        <button id="btn-refresh" class="icon-btn" type="button" title="Actualizar" aria-label="Actualizar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
+            <polyline points="21 3 21 9 15 9"/>
+          </svg>
+        </button>
+      </header>
 
-      <section id="add-panel" class="card hidden">
+      <main class="app-main">
+        <!-- Pestaña Inicio -->
+        <section id="tab-home" class="tab-view">
+          <div class="stats-row">
+            <div class="stat-card">
+              <span class="stat-value" id="stat-total">0</span>
+              <span class="stat-label">Combinaciones</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-value accent-amber" id="stat-pending">0</span>
+              <span class="stat-label">Pendientes</span>
+            </div>
+            <div class="stat-card">
+              <span class="stat-value accent-green" id="stat-ok">0</span>
+              <span class="stat-label">Al día</span>
+            </div>
+          </div>
+
+          <div class="section-head">
+            <h2>Mis combinaciones</h2>
+            <button id="btn-open-add-inline" class="btn-chip" type="button">+ Nueva</button>
+          </div>
+
+          <section id="combo-list" class="combo-list"></section>
+        </section>
+
+        <!-- Pestaña Ajustes -->
+        <section id="tab-settings" class="tab-view hidden">
+          <div class="section-head">
+            <h2>Ajustes</h2>
+          </div>
+
+          <div class="settings-card profile-card">
+            <div class="avatar" id="user-avatar">A</div>
+            <div class="profile-info">
+              <strong id="user-name-label">—</strong>
+              <span id="user-email-label" class="muted small">—</span>
+            </div>
+          </div>
+
+          <div class="settings-card">
+            <div class="setting-row">
+              <div>
+                <strong>Estado del servicio</strong>
+                <p id="api-status" class="muted small">Verificando conexión…</p>
+              </div>
+              <span id="api-dot" class="status-dot"></span>
+            </div>
+          </div>
+
+          <div class="settings-card hidden" id="install-card">
+            <div class="setting-row">
+              <div>
+                <strong>Instalar Alerta Multas</strong>
+                <p class="muted small">Agrégala a tu pantalla de inicio para abrirla como app.</p>
+              </div>
+              <button id="btn-install" class="btn btn-primary btn-sm" type="button">Instalar</button>
+            </div>
+          </div>
+
+          <details class="settings-card advanced-box">
+            <summary>Opciones avanzadas de conexión</summary>
+            <div class="form-stack" style="margin-top: 14px;">
+              <label>
+                <span>Google OAuth Client ID (Web)</span>
+                <input id="cfg-client-id" type="text" placeholder="Client ID (.apps.googleusercontent.com)" />
+              </label>
+              <label>
+                <span>URL de la API</span>
+                <input id="cfg-api-url" type="url" required />
+              </label>
+              <button id="btn-save-cfg" class="btn btn-secondary btn-sm" type="button">Guardar cambios</button>
+            </div>
+          </details>
+
+          <button id="btn-logout" class="btn btn-danger-outline btn-block" type="button">
+            Cerrar sesión
+          </button>
+        </section>
+      </main>
+
+      <!-- Botón flotante (+) -->
+      <button id="fab-add" class="fab" type="button" aria-label="Agregar combinación" title="Agregar combinación">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+          <line x1="12" y1="5" x2="12" y2="19"/>
+          <line x1="5" y1="12" x2="19" y2="12"/>
+        </svg>
+      </button>
+
+      <!-- Barra de navegación inferior -->
+      <nav class="bottom-nav" aria-label="Navegación principal">
+        <button class="nav-item active" data-tab="home" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 10.5L12 3l9 7.5"/>
+            <path d="M5 10v10h14V10"/>
+          </svg>
+          <span>Inicio</span>
+        </button>
+        <button class="nav-item" id="nav-add" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/>
+            <line x1="12" y1="8" x2="12" y2="16"/>
+            <line x1="8" y1="12" x2="16" y2="12"/>
+          </svg>
+          <span>Agregar</span>
+        </button>
+        <button class="nav-item" data-tab="settings" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+          <span>Ajustes</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Modal tipo hoja inferior para agregar combinación -->
+    <div id="add-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="add-modal-title">
+      <div class="modal-sheet">
+        <div class="sheet-handle"></div>
         <div class="panel-head">
-          <h2>Nueva combinación</h2>
-          <button id="btn-close-add" class="btn btn-ghost btn-sm" type="button">Cerrar</button>
+          <h2 id="add-modal-title">Nueva combinación</h2>
+          <button id="btn-close-add" class="icon-btn-sm" type="button" aria-label="Cerrar">✕</button>
         </div>
         <form id="add-form" class="form-stack">
           <label>
-            <span>Placa</span>
-            <input id="add-placa" type="text" placeholder="ABC1234" maxlength="8" required />
+            <span>Placa del vehículo</span>
+            <input id="add-placa" type="text" placeholder="Ej: ABC1234" maxlength="8" autocomplete="off" required />
           </label>
           <label>
-            <span>Cédula</span>
+            <span>Número de cédula</span>
             <input id="add-cedula" type="tel" inputmode="numeric" placeholder="0912345678" maxlength="10" required />
           </label>
           <label>
-            <span>Correo de alertas</span>
-            <input id="add-correo" type="email" placeholder="alertas@correo.com" required />
+            <span>Correo para recibir alertas</span>
+            <input id="add-correo" type="email" placeholder="nombre@correo.com" required />
           </label>
-          <div class="btn-row">
-            <button id="btn-save-combo" class="btn btn-primary" type="submit">Guardar combinación</button>
+          <p class="muted small">Cada correo recibe únicamente las citaciones de esta combinación.</p>
+          <div class="modal-actions">
+            <button id="btn-cancel-add" class="btn btn-secondary" type="button">Cancelar</button>
+            <button id="btn-save-combo" class="btn btn-primary" type="submit">Guardar</button>
           </div>
         </form>
-      </section>
-
-      <section id="combo-list" class="combo-list"></section>
-    </main>
-
-    <footer class="footer">
-      <button id="btn-install" class="btn btn-ghost btn-sm hidden" type="button">Instalar en este dispositivo</button>
-      <p class="muted small">App independiente • GitHub Pages + Google Apps Script + Google Sheets</p>
-    </footer>
+      </div>
+    </div>
   </div>
 
   <script src="./app.js"></script>

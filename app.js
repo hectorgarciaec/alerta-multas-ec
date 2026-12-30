@@ -14,6 +14,7 @@ let deferredInstallPrompt = null;
 let session = null;
 let combinations = [];
 let checkResults = {};
+let activeTab = 'home';
 
 const $ = (id) => document.getElementById(id);
 
@@ -59,40 +60,36 @@ function getRedirectUri() {
 function showBanner(text, type = 'ok') {
   const el = $('banner');
   el.textContent = text;
-  el.className = `banner ${type}`;
+  el.className = `toast ${type}`;
   el.classList.remove('hidden');
   clearTimeout(showBanner._t);
-  showBanner._t = setTimeout(() => el.classList.add('hidden'), 6000);
+  showBanner._t = setTimeout(() => el.classList.add('hidden'), 4500);
 }
 
 async function pingBackend() {
   const { apiUrl } = getConfig();
   const statusEl = $('api-status');
+  const dotEl = $('api-dot');
+  if (!statusEl || !dotEl) return;
   try {
     const res = await fetch(apiUrl);
     const data = await res.json();
     if (data && data.ok) {
-      statusEl.textContent = `Backend conectado (${data.servicio} v${data.version || '—'})`;
-      statusEl.style.color = '#86efac';
+      statusEl.textContent = 'Conectado y listo para monitorear';
+      dotEl.className = 'status-dot ok';
     } else {
-      statusEl.textContent = 'Backend respondió con estado inesperado.';
-      statusEl.style.color = '#fca5a5';
+      statusEl.textContent = 'Respuesta inesperada del servicio';
+      dotEl.className = 'status-dot err';
     }
   } catch {
-    statusEl.textContent = 'No se pudo verificar el backend ahora.';
-    statusEl.style.color = '#fbbf24';
+    statusEl.textContent = 'Sin conexión en este momento';
+    dotEl.className = 'status-dot err';
   }
 }
 
 function startGoogleLogin() {
-  const clientId = $('cfg-client-id').value.trim() || DEFAULT_GOOGLE_CLIENT_ID;
-  const apiUrl = $('cfg-api-url').value.trim() || DEFAULT_API_URL;
-  if (!clientId) {
-    document.querySelector('.config-details').open = true;
-    showBanner('Ingresa tu Google OAuth Client ID (Web) en "Configuración de conexión".', 'err');
-    return;
-  }
-
+  const clientId = ($('cfg-client-id')?.value || '').trim() || DEFAULT_GOOGLE_CLIENT_ID;
+  const apiUrl = ($('cfg-api-url')?.value || '').trim() || DEFAULT_API_URL;
   saveConfig(apiUrl, clientId);
 
   const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
@@ -117,7 +114,7 @@ async function consumeOAuthCallback() {
   window.history.replaceState(null, '', window.location.pathname + window.location.search);
 
   if (error) {
-    throw new Error(`Google rechazó el inicio de sesión: ${params.get('error_description') || error}`);
+    throw new Error(`No se pudo iniciar sesión: ${params.get('error_description') || error}`);
   }
 
   const expiresIn = Number(params.get('expires_in') || '3600');
@@ -168,13 +165,71 @@ function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
+function updateStats() {
+  const total = combinations.length;
+  const pending = combinations.reduce((acc, c) => acc + Number(c.ultimoTotalPendientes || 0), 0);
+  const ok = combinations.filter(
+    (c) => c.ultimoEstado === 'OK' && Number(c.ultimoTotalPendientes || 0) === 0
+  ).length;
+
+  $('stat-total').textContent = String(total);
+  $('stat-pending').textContent = String(pending);
+  $('stat-ok').textContent = String(ok);
+}
+
+function renderProfile() {
+  const name = session?.name || 'Usuario';
+  const email = session?.email || '—';
+  $('user-name-label').textContent = name;
+  $('user-email-label').textContent = email;
+
+  const avatar = $('user-avatar');
+  if (session?.picture) {
+    avatar.innerHTML = `<img src="${escapeHtml(session.picture)}" alt="${escapeHtml(name)}" referrerpolicy="no-referrer" />`;
+  } else {
+    avatar.textContent = (name[0] || 'A').toUpperCase();
+  }
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  $('tab-home').classList.toggle('hidden', tab !== 'home');
+  $('tab-settings').classList.toggle('hidden', tab !== 'settings');
+  $('fab-add').classList.toggle('hidden', tab !== 'home');
+
+  document.querySelectorAll('.nav-item[data-tab]').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.tab === tab);
+  });
+
+  $('header-subtitle').textContent =
+    tab === 'home' ? 'Revisión automática cada hora' : 'Cuenta y preferencias';
+}
+
+function openAddModal() {
+  $('add-correo').value = session?.email || '';
+  $('add-modal').classList.remove('hidden');
+  setTimeout(() => $('add-placa').focus(), 60);
+}
+
+function closeAddModal() {
+  $('add-modal').classList.add('hidden');
+}
+
 function renderCombinations() {
+  updateStats();
   const list = $('combo-list');
+
   if (!combinations.length) {
     list.innerHTML = `
-      <div class="card empty-state">
-        <p><strong>Aún no tienes combinaciones registradas.</strong></p>
-        <p class="small" style="margin-top:6px;">Pulsa <strong>+ Agregar combinación</strong> para registrar una placa, cédula y correo.</p>
+      <div class="empty-state">
+        <div class="empty-icon">🚗</div>
+        <p style="margin:0;font-weight:700;color:#0f172a;">Aún no tienes combinaciones</p>
+        <p class="small muted" style="margin-top:6px;">
+          Agrega una placa, cédula y correo para recibir alertas automáticas.
+        </p>
+        <button class="btn btn-primary btn-sm" style="margin-top:16px;" data-action="open-add" type="button">
+          + Agregar primera combinación
+        </button>
       </div>
     `;
     return;
@@ -182,32 +237,37 @@ function renderCombinations() {
 
   list.innerHTML = combinations
     .map((c) => {
+      const hasPending = Number(c.ultimoTotalPendientes || 0) > 0;
       const pillClass =
-        c.ultimoEstado === 'OK'
-          ? 'pill-ok'
-          : c.ultimoEstado === 'ERROR'
-            ? 'pill-err'
+        c.ultimoEstado === 'ERROR'
+          ? 'pill-err'
+          : c.ultimoEstado === 'OK'
+            ? hasPending
+              ? 'pill-warn'
+              : 'pill-ok'
             : 'pill-idle';
       const pillLabel =
-        c.ultimoEstado === 'OK'
-          ? `${c.ultimoTotalPendientes} pendiente(s)`
-          : c.ultimoEstado === 'ERROR'
-            ? 'Error'
+        c.ultimoEstado === 'ERROR'
+          ? 'Error'
+          : c.ultimoEstado === 'OK'
+            ? hasPending
+              ? `${c.ultimoTotalPendientes} pendiente(s)`
+              : 'Sin multas'
             : 'Sin revisar';
 
       const result = checkResults[c.id];
       let resultHtml = '';
       if (result) {
         if (!result.ok) {
-          resultHtml = `<div class="result-box" style="color:#fca5a5;"><strong>Error en la consulta:</strong> ${escapeHtml(result.error || result.detalle)}</div>`;
+          resultHtml = `<div class="result-box err"><strong>No se pudo consultar:</strong> ${escapeHtml(result.error || result.detalle)}</div>`;
         } else {
           const items = (result.citaciones || [])
             .map(
               (m) => `
               <div class="citation-item">
-                <div><strong>${escapeHtml(m.entidad || 'Citación')}</strong> ${m.citacion ? `• ${escapeHtml(m.citacion)}` : ''}</div>
-                <div class="small muted">${escapeHtml(m.fechaEmision || '')} ${m.total ? `• Total: ${escapeHtml(m.total)}` : ''} ${m.puntos ? `• Puntos: ${escapeHtml(m.puntos)}` : ''}</div>
-                ${m.articulo ? `<div class="small">${escapeHtml(m.articulo)}</div>` : ''}
+                <div><strong>${escapeHtml(m.entidad || 'Citación')}</strong>${m.citacion ? ` • ${escapeHtml(m.citacion)}` : ''}</div>
+                <div class="small muted">${escapeHtml(m.fechaEmision || '')}${m.total ? ` • Total: ${escapeHtml(m.total)}` : ''}${m.puntos ? ` • Puntos: ${escapeHtml(m.puntos)}` : ''}</div>
+                ${m.articulo ? `<div class="small" style="margin-top:2px;">${escapeHtml(m.articulo)}</div>` : ''}
               </div>`
             )
             .join('');
@@ -215,7 +275,7 @@ function renderCombinations() {
           resultHtml = `
             <div class="result-box">
               <div><strong>${escapeHtml(result.detalle)}</strong></div>
-              <div class="small muted">Correo enviado a ${escapeHtml(result.correo)}: ${result.emailEnviado ? 'Sí' : 'No'}</div>
+              <div class="small muted" style="margin-top:2px;">Correo enviado a ${escapeHtml(result.correo)}: ${result.emailEnviado ? 'Sí' : 'No'}</div>
               ${items}
             </div>
           `;
@@ -223,25 +283,24 @@ function renderCombinations() {
       }
 
       return `
-        <article class="card combo-card" data-id="${escapeHtml(c.id)}">
+        <article class="combo-card" data-id="${escapeHtml(c.id)}">
           <div class="combo-top">
             <div>
-              <div class="placa-badge">${escapeHtml(c.placa)}</div>
-              <div class="small muted">Cédula: ${escapeHtml(c.cedulaEnmascarada)}</div>
+              <div class="plate-box">${escapeHtml(c.placa)}</div>
+              <div class="combo-sub">Cédula: ${escapeHtml(c.cedulaEnmascarada)}</div>
             </div>
             <span class="status-pill ${pillClass}">${escapeHtml(pillLabel)}</span>
           </div>
-          <div class="meta-grid">
+          <div class="combo-meta">
             <div><strong>Correo:</strong> ${escapeHtml(c.correo)}</div>
             <div><strong>Última revisión:</strong> ${escapeHtml(c.ultimaRevision || 'Aún no revisada')}</div>
-            ${c.ultimoDetalle ? `<div class="small muted">${escapeHtml(c.ultimoDetalle)}</div>` : ''}
           </div>
           ${resultHtml}
-          <div class="btn-row">
-            <button class="btn btn-primary btn-sm" data-action="check" data-id="${escapeHtml(c.id)}" type="button">
+          <div class="combo-actions">
+            <button class="btn btn-primary btn-sm btn-flex" data-action="check" data-id="${escapeHtml(c.id)}" type="button">
               Verificar ahora
             </button>
-            <button class="btn btn-danger btn-sm" data-action="delete" data-id="${escapeHtml(c.id)}" type="button">
+            <button class="btn btn-danger-soft btn-sm" data-action="delete" data-id="${escapeHtml(c.id)}" type="button">
               Eliminar
             </button>
           </div>
@@ -260,13 +319,12 @@ async function loadCombinations() {
 function showDashboard() {
   $('auth-view').classList.add('hidden');
   $('dashboard-view').classList.remove('hidden');
-  $('user-actions').classList.remove('hidden');
-  $('user-email-label').textContent = session?.email || '';
+  renderProfile();
+  switchTab(activeTab);
 }
 
 function showAuth() {
   $('dashboard-view').classList.add('hidden');
-  $('user-actions').classList.add('hidden');
   $('auth-view').classList.remove('hidden');
 }
 
@@ -278,16 +336,18 @@ async function handleAddCombo(e) {
 
   const btn = $('btn-save-combo');
   btn.disabled = true;
+  btn.textContent = 'Guardando…';
   try {
     await callApi('add_combination', { placa, cedula, correo });
     $('add-form').reset();
-    $('add-panel').classList.add('hidden');
+    closeAddModal();
     await loadCombinations();
-    showBanner(`Combinación ${placa} agregada.`, 'ok');
+    showBanner(`Combinación ${placa} guardada.`, 'ok');
   } catch (err) {
-    showBanner(`No se pudo agregar: ${err.message}`, 'err');
+    showBanner(`No se pudo guardar: ${err.message}`, 'err');
   } finally {
     btn.disabled = false;
+    btn.textContent = 'Guardar';
   }
 }
 
@@ -295,8 +355,13 @@ async function handleListClick(e) {
   const btn = e.target.closest('button[data-action]');
   if (!btn) return;
 
-  const id = btn.dataset.id;
   const action = btn.dataset.action;
+  if (action === 'open-add') {
+    openAddModal();
+    return;
+  }
+
+  const id = btn.dataset.id;
 
   if (action === 'check') {
     const original = btn.textContent;
@@ -336,6 +401,15 @@ async function handleListClick(e) {
   }
 }
 
+async function triggerInstall() {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  await deferredInstallPrompt.userChoice;
+  deferredInstallPrompt = null;
+  $('install-card').classList.add('hidden');
+  $('btn-install-auth').classList.add('hidden');
+}
+
 async function init() {
   const cfg = getConfig();
   $('cfg-api-url').value = cfg.apiUrl;
@@ -345,8 +419,8 @@ async function init() {
 
   $('btn-google-login').addEventListener('click', startGoogleLogin);
   $('btn-save-cfg').addEventListener('click', () => {
-    saveConfig($('cfg-api-url').value || DEFAULT_API_URL, $('cfg-client-id').value);
-    showBanner('Configuración guardada en este navegador.', 'ok');
+    saveConfig($('cfg-api-url').value || DEFAULT_API_URL, $('cfg-client-id').value || DEFAULT_GOOGLE_CLIENT_ID);
+    showBanner('Configuración guardada.', 'ok');
     pingBackend();
   });
   $('btn-logout').addEventListener('click', () => {
@@ -357,29 +431,38 @@ async function init() {
     saveSession(null);
     combinations = [];
     checkResults = {};
+    activeTab = 'home';
     showAuth();
   });
-  $('btn-refresh').addEventListener('click', () => loadCombinations().catch((e) => showBanner(e.message, 'err')));
-  $('btn-toggle-add').addEventListener('click', () => {
-    $('add-correo').value = session?.email || '';
-    $('add-panel').classList.toggle('hidden');
+  $('btn-refresh').addEventListener('click', () => {
+    loadCombinations()
+      .then(() => showBanner('Lista actualizada.', 'ok'))
+      .catch((e) => showBanner(e.message, 'err'));
   });
-  $('btn-close-add').addEventListener('click', () => $('add-panel').classList.add('hidden'));
+
+  $('fab-add').addEventListener('click', openAddModal);
+  $('nav-add').addEventListener('click', openAddModal);
+  $('btn-open-add-inline').addEventListener('click', openAddModal);
+  $('btn-close-add').addEventListener('click', closeAddModal);
+  $('btn-cancel-add').addEventListener('click', closeAddModal);
+  $('add-modal').addEventListener('click', (e) => {
+    if (e.target === $('add-modal')) closeAddModal();
+  });
   $('add-form').addEventListener('submit', handleAddCombo);
   $('combo-list').addEventListener('click', handleListClick);
+
+  document.querySelectorAll('.nav-item[data-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
 
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredInstallPrompt = e;
-    $('btn-install').classList.remove('hidden');
+    $('install-card').classList.remove('hidden');
+    $('btn-install-auth').classList.remove('hidden');
   });
-  $('btn-install').addEventListener('click', async () => {
-    if (!deferredInstallPrompt) return;
-    deferredInstallPrompt.prompt();
-    await deferredInstallPrompt.userChoice;
-    deferredInstallPrompt = null;
-    $('btn-install').classList.add('hidden');
-  });
+  $('btn-install').addEventListener('click', triggerInstall);
+  $('btn-install-auth').addEventListener('click', triggerInstall);
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});

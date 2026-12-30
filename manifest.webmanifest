@@ -1,12 +1,12 @@
 {
-  "name": "Alerta Multas EC",
+  "name": "Alerta Multas",
   "short_name": "Alerta Multas",
-  "description": "Monitor automático de citaciones ANT por combinación de placa, cédula y correo.",
+  "description": "Monitorea tus citaciones de tránsito por placa, cédula y correo con alertas automáticas.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0b1220",
-  "theme_color": "#0f172a",
+  "background_color": "#f4f6fb",
+  "theme_color": "#2563eb",
   "orientation": "portrait-primary",
   "icons": [
     {
