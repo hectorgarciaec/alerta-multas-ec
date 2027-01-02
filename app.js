@@ -390,7 +390,6 @@ function renderEntityReportHtml(result) {
   const rows = entidades
     .map((e) => {
       const b = badgeFor(e.estado);
-      const showPago = e.pagoUrl && e.pagoUrl !== e.url;
       return `
         <div class="report-row">
           <div class="report-main">
@@ -399,10 +398,6 @@ function renderEntityReportHtml(result) {
               <span class="ent-pill ${b.cls}">${escapeHtml(b.label)}</span>
             </div>
             <div class="report-msg">${escapeHtml(e.mensaje || '')}</div>
-          </div>
-          <div class="report-links">
-            <a class="report-link" href="${escapeHtml(e.url)}" target="_blank" rel="noopener noreferrer">Consultar ↗</a>
-            ${showPago ? `<a class="report-link pay" href="${escapeHtml(e.pagoUrl)}" target="_blank" rel="noopener noreferrer">Pagar ↗</a>` : ''}
           </div>
         </div>`;
     })
@@ -520,10 +515,7 @@ function renderCombinations() {
             ${feedbackHtml}
             <div class="card-footer-bar">
               <span class="last-check-text">Última revisión: ${escapeHtml(c.ultimaRevision || 'Aún no revisada')}</span>
-              <div style="display:flex;gap:8px;align-items:center;">
-                <button class="btn-secondary-sm" data-action="entities" data-id="${escapeHtml(c.id)}" type="button">Entidades ↗</button>
-                <button class="btn-verify" data-action="check" data-id="${escapeHtml(c.id)}" type="button">Verificar ahora</button>
-              </div>
+              <button class="btn-verify" data-action="check" data-id="${escapeHtml(c.id)}" type="button">Verificar ahora</button>
             </div>
           </div>
         `;
@@ -778,18 +770,14 @@ async function init() {
     if (wasHidden) $('overflow-popover').classList.remove('hidden');
   });
   $('btn-top-icon')?.addEventListener('click', () => {
-    const active = selectedFilterId !== 'ALL' ? combinations.find((c) => c.id === selectedFilterId) : combinations[0];
-    openEntitiesModal(active || null);
+    pingBackend();
+    $('advanced-modal').classList.remove('hidden');
   });
   document.addEventListener('click', () => closeAllPopovers());
 
   // Overflow menu actions
   $('menu-add-combo').addEventListener('click', () => openComboModal(null));
   $('menu-check-all').addEventListener('click', handleCheckAll);
-  $('menu-entities').addEventListener('click', () => {
-    const active = selectedFilterId !== 'ALL' ? combinations.find((c) => c.id === selectedFilterId) : combinations[0];
-    openEntitiesModal(active || null);
-  });
   $('menu-advanced').addEventListener('click', () => {
     closeAllPopovers();
     pingBackend();
@@ -808,25 +796,6 @@ async function init() {
   });
 
   // Buttons
-  $('btn-open-entities').addEventListener('click', () => {
-    const active = selectedFilterId !== 'ALL' ? combinations.find((c) => c.id === selectedFilterId) : combinations[0];
-    openEntitiesModal(active || null);
-  });
-  $('btn-close-entities').addEventListener('click', () => $('entities-modal').classList.add('hidden'));
-  $('entities-modal').addEventListener('click', (e) => {
-    if (e.target === $('entities-modal')) $('entities-modal').classList.add('hidden');
-  });
-  $('entities-search').addEventListener('input', (e) => renderEntitiesList(e.target.value));
-  $('entities-quick-copy').addEventListener('click', async (e) => {
-    const chip = e.target.closest('button[data-copy]');
-    if (!chip) return;
-    try {
-      await navigator.clipboard.writeText(chip.dataset.copy);
-      showBanner(`Copiado: ${chip.dataset.copy}`, 'ok');
-    } catch {
-      showBanner(`Valor: ${chip.dataset.copy}`, 'ok');
-    }
-  });
   $('btn-top-add').addEventListener('click', () => openComboModal(null));
   $('btn-pill-add').addEventListener('click', () => openComboModal(null));
   $('btn-top-refresh').addEventListener('click', () => {
