@@ -1,4 +1,4 @@
-const CACHE_NAME = 'alerta-multas-v6';
+const CACHE_NAME = 'alerta-multas-v7';
 const ASSETS = [
   './',
   './index.html',

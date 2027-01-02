@@ -385,6 +385,48 @@ function renderFilterPills() {
     .join('');
 }
 
+function renderEntityReportHtml(result) {
+  const entidades = result && Array.isArray(result.entidades) ? result.entidades : [];
+  if (!entidades.length) return '';
+
+  const r = result.resumenEntidades || {};
+  const badgeFor = (estado) => {
+    if (estado === 'CON_MULTAS') return { cls: 'ent-warn', label: 'Con multas' };
+    if (estado === 'SIN_MULTAS') return { cls: 'ent-ok', label: 'Sin multas' };
+    if (estado === 'EN_LINEA_MANUAL') return { cls: 'ent-online', label: 'En línea' };
+    if (estado === 'CAPTCHA') return { cls: 'ent-warn', label: 'CAPTCHA' };
+    return { cls: 'ent-down', label: 'Caída' };
+  };
+
+  const rows = entidades
+    .map((e) => {
+      const b = badgeFor(e.estado);
+      return `
+        <div class="report-row">
+          <div class="report-main">
+            <div class="report-top">
+              <strong>${escapeHtml(e.code)}</strong>
+              <span class="ent-pill ${b.cls}">${escapeHtml(b.label)}</span>
+            </div>
+            <div class="report-msg">${escapeHtml(e.mensaje || '')}</div>
+          </div>
+          <a class="report-link" href="${escapeHtml(e.url)}" target="_blank" rel="noopener noreferrer">Abrir ↗</a>
+        </div>`;
+    })
+    .join('');
+
+  return `
+    <div class="entity-report">
+      <div class="report-summary">
+        <span class="ent-pill ent-ok">${Number(r.sinMultas || 0)} sin multas</span>
+        <span class="ent-pill ent-warn">${Number(r.conMultas || 0)} con multas</span>
+        <span class="ent-pill ent-online">${Number(r.enLineaManual || 0)} en línea (manual)</span>
+        <span class="ent-pill ent-down">${Number(r.caidas || 0)} caída(s)</span>
+      </div>
+      <div class="report-list">${rows}</div>
+    </div>`;
+}
+
 function renderCombinations() {
   if (selectedFilterId !== 'ALL' && !combinations.some((c) => c.id === selectedFilterId)) {
     selectedFilterId = 'ALL';
@@ -437,7 +479,7 @@ function renderCombinations() {
       let feedbackHtml = '';
       if (result) {
         if (!result.ok) {
-          feedbackHtml = `<div class="alert-box err">${escapeHtml(result.error || result.detalle)}</div>`;
+          feedbackHtml = `<div class="alert-box err">${escapeHtml(result.error || result.detalle)}</div>${renderEntityReportHtml(result)}`;
         } else {
           const items = (result.citaciones || [])
             .map(
@@ -454,7 +496,7 @@ function renderCombinations() {
               <strong>${escapeHtml(result.detalle)}</strong>
               <div style="font-size:0.8rem;margin-top:2px;">Correo enviado: ${result.emailEnviado ? 'Sí' : 'No'}</div>
               ${items}
-            </div>`;
+            </div>${renderEntityReportHtml(result)}`;
         }
       } else if (c.ultimoEstado === 'ERROR' && c.ultimoDetalle) {
         feedbackHtml = `<div class="alert-box err">${escapeHtml(c.ultimoDetalle)}</div>`;
