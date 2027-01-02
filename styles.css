@@ -1164,6 +1164,27 @@ input:focus {
 .ent-online { background: var(--teal-soft); color: var(--teal-dark); }
 .ent-down { background: var(--danger-soft); color: var(--danger); }
 
+.report-links {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.report-link.pay {
+  color: #b45309;
+}
+
+.entity-link.pay {
+  border-color: #fde68a;
+  color: #b45309;
+}
+
+.entity-link.pay:hover {
+  background: #d97706;
+  color: #ffffff;
+}
+
 .hidden { display: none !important; }
 
 @media (max-width: 520px) {

@@ -92,24 +92,24 @@ function getComboPlacas(c) {
 }
 
 const TRANSIT_ENTITIES = [
-  { code: 'ANT', name: 'Agencia Nacional de Tránsito', area: 'Nacional', url: 'https://consultaweb.ant.gob.ec/PortalWEB/paginas/clientes/clp_criterio_consulta.jsp', mode: 'auto', modeLabel: 'Automática cada hora' },
-  { code: 'CTE', name: 'Comisión de Tránsito del Ecuador', area: 'Red vial estatal (vía ANT / gob.ec)', url: 'https://www.gob.ec/ant/tramites/consulta-citaciones-multas-transito', mode: 'official', modeLabel: 'Integrada ANT' },
-  { code: 'ATM', name: 'Autoridad de Tránsito Municipal', area: 'Guayaquil', url: 'https://www.atm.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
-  { code: 'ATD', name: 'Autoridad de Tránsito de Durán', area: 'Durán', url: 'https://www.consultamultas.atd.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
-  { code: 'ATM D', name: 'Autoridad de Tránsito Municipal de Daule', area: 'Daule', url: 'https://www.atmdaule.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
-  { code: 'ATV', name: 'Empresa Pública de Tránsito y Vigilancia', area: 'Samborondón', url: 'https://www.atv.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
-  { code: 'AMT', name: 'Agencia Metropolitana de Tránsito', area: 'Quito', url: 'https://www.quito.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
-  { code: 'EMOV EP', name: 'Empresa Pública de Movilidad', area: 'Cuenca', url: 'https://www.emov.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
-  { code: 'MOVIDELNOR', name: 'Mancomunidad de Tránsito del Norte', area: 'Imbabura, Carchi, Esmeraldas, Sucumbíos', url: 'https://movidelnor.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
-  { code: 'PORTOVIAL', name: 'Portovial EP', area: 'Portoviejo', url: 'https://servicios.portovial.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
-  { code: 'GAD Ambato', name: 'Dirección de Movilidad Ambato', area: 'Ambato', url: 'https://ambato.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
-  { code: 'Rio Servicios', name: 'Gestión de Movilidad Riobamba', area: 'Riobamba', url: 'https://rioservicios.gadmriobamba.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
-  { code: 'UCOT / Loja', name: 'Municipio de Loja', area: 'Loja', url: 'https://www.loja.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
-  { code: 'Machala EP', name: 'Movilidad Machala EP', area: 'Machala', url: 'https://www.movilidadmachala.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
-  { code: 'EPMT-SD', name: 'Empresa Pública Municipal de Transporte', area: 'Santo Domingo', url: 'https://www.epmtsd.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
-  { code: 'Manta EP', name: 'Movilidad Manta EP', area: 'Manta', url: 'https://movilidadmanta.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
-  { code: 'ACT / EMOVIM', name: 'Autoridad de Control de Tránsito', area: 'Milagro', url: 'https://movilidad.act.gob.ec/portal-servicios', mode: 'official', modeLabel: 'Portal oficial' },
-  { code: 'Transvial EP', name: 'Tránsito y Seguridad Vial', area: 'Babahoyo', url: 'https://transvialep.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' }
+  { code: 'ANT', name: 'Agencia Nacional de Tránsito', area: 'Nacional', url: 'https://consultaweb.ant.gob.ec/PortalWEB/paginas/clientes/clp_criterio_consulta.jsp', pagoUrl: 'https://sites.placetopay.ec/ant/login', mode: 'auto', modeLabel: 'Automática + Pago' },
+  { code: 'CTE', name: 'Comisión de Tránsito del Ecuador', area: 'Red vial estatal (vía ANT)', url: 'https://www.gob.ec/ant/tramites/consulta-citaciones-multas-transito', pagoUrl: 'https://sites.placetopay.ec/ant/login', mode: 'auto', modeLabel: 'Integrada ANT' },
+  { code: 'ATM', name: 'Autoridad de Tránsito Municipal', area: 'Guayaquil', url: 'https://consultas.atm.gob.ec/PortalWEB/paginas/clientes/clp_criterio_consulta.jsp', pagoUrl: 'https://www.atm.gob.ec/', mode: 'auto', modeLabel: 'Automática + Portal' },
+  { code: 'ATD', name: 'Autoridad de Tránsito de Durán', area: 'Durán', url: 'https://www.consultamultas.atd.gob.ec/', pagoUrl: 'https://atd.gob.ec/', mode: 'official', modeLabel: 'Consulta + Pago' },
+  { code: 'ATM D', name: 'Autoridad de Tránsito Municipal de Daule', area: 'Daule', url: 'https://www.atmdaule.gob.ec/', pagoUrl: 'https://www.atmdaule.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
+  { code: 'ATV', name: 'Empresa Pública de Tránsito y Vigilancia', area: 'Samborondón', url: 'https://www.atv.gob.ec/', pagoUrl: 'https://www.atv.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
+  { code: 'AMT', name: 'Agencia Metropolitana de Tránsito', area: 'Quito', url: 'https://www.quito.gob.ec/', pagoUrl: 'https://amt.gob.ec/', mode: 'official', modeLabel: 'Consulta + Pago' },
+  { code: 'EMOV EP', name: 'Empresa Pública de Movilidad', area: 'Cuenca', url: 'https://www.emov.gob.ec/', pagoUrl: 'https://www.emov.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
+  { code: 'MOVIDELNOR', name: 'Mancomunidad de Tránsito del Norte', area: 'Imbabura, Carchi, Esmeraldas, Sucumbíos', url: 'https://movidelnor.gob.ec/', pagoUrl: 'https://movidelnor.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
+  { code: 'PORTOVIAL', name: 'Portovial EP', area: 'Portoviejo', url: 'https://servicios.portovial.gob.ec/', pagoUrl: 'https://servicios.portovial.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
+  { code: 'GAD Ambato', name: 'Dirección de Movilidad Ambato', area: 'Ambato', url: 'https://ambato.gob.ec/', pagoUrl: 'https://ambato.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
+  { code: 'Rio Servicios', name: 'Gestión de Movilidad Riobamba', area: 'Riobamba', url: 'https://rioservicios.gadmriobamba.gob.ec/', pagoUrl: 'https://rioservicios.gadmriobamba.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
+  { code: 'UCOT / Loja', name: 'Municipio de Loja', area: 'Loja', url: 'https://www.loja.gob.ec/', pagoUrl: 'https://www.loja.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
+  { code: 'Machala EP', name: 'Movilidad Machala EP', area: 'Machala', url: 'https://www.movilidadmachala.gob.ec/', pagoUrl: 'https://www.movilidadmachala.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
+  { code: 'EPMT-SD', name: 'Empresa Pública Municipal de Transporte', area: 'Santo Domingo', url: 'https://www.epmtsd.gob.ec/', pagoUrl: 'https://www.epmtsd.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
+  { code: 'Manta EP', name: 'Movilidad Manta EP', area: 'Manta', url: 'https://movilidadmanta.gob.ec/', pagoUrl: 'https://portalciudadano.manta.gob.ec/', mode: 'official', modeLabel: 'Consulta + Pago' },
+  { code: 'ACT / EMOVIM', name: 'Autoridad de Control de Tránsito', area: 'Milagro', url: 'https://movilidad.act.gob.ec/portal-servicios', pagoUrl: 'https://www.act.gob.ec/', mode: 'official', modeLabel: 'Consulta + Pago' },
+  { code: 'Transvial EP', name: 'Tránsito y Seguridad Vial', area: 'Babahoyo', url: 'https://transvialep.gob.ec/', pagoUrl: 'https://transvialep.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' }
 ];
 
 function getComboCedulas(c) {
@@ -215,22 +215,11 @@ async function callApi(action, payload = {}) {
 
 /* ==================== Popovers & Modals ==================== */
 function closeAllPopovers() {
-  $('overflow-popover').classList.add('hidden');
-  $('profile-popover').classList.add('hidden');
+  $('overflow-popover')?.classList.add('hidden');
 }
 
 function renderProfile() {
-  const name = session?.name || 'Usuario';
-  const email = session?.email || '—';
-  $('user-name-label').textContent = name;
-  $('user-email-label').textContent = email;
-
-  const avatar = $('btn-avatar');
-  if (session?.picture) {
-    avatar.innerHTML = `<img src="${escapeHtml(session.picture)}" alt="${escapeHtml(name)}" referrerpolicy="no-referrer" />`;
-  } else {
-    avatar.textContent = (name[0] || 'A').toUpperCase();
-  }
+  // Sin inicio de sesión: la app abre directamente.
 }
 
 function createMultiInputRow(containerId, kind, value = '', allowRemove = true) {
@@ -393,7 +382,7 @@ function renderEntityReportHtml(result) {
   const badgeFor = (estado) => {
     if (estado === 'CON_MULTAS') return { cls: 'ent-warn', label: 'Con multas' };
     if (estado === 'SIN_MULTAS') return { cls: 'ent-ok', label: 'Sin multas' };
-    if (estado === 'EN_LINEA_MANUAL') return { cls: 'ent-online', label: 'En línea' };
+    if (estado === 'EN_LINEA' || estado === 'EN_LINEA_MANUAL') return { cls: 'ent-online', label: 'En línea' };
     if (estado === 'CAPTCHA') return { cls: 'ent-warn', label: 'CAPTCHA' };
     return { cls: 'ent-down', label: 'Caída' };
   };
@@ -401,6 +390,7 @@ function renderEntityReportHtml(result) {
   const rows = entidades
     .map((e) => {
       const b = badgeFor(e.estado);
+      const showPago = e.pagoUrl && e.pagoUrl !== e.url;
       return `
         <div class="report-row">
           <div class="report-main">
@@ -410,7 +400,10 @@ function renderEntityReportHtml(result) {
             </div>
             <div class="report-msg">${escapeHtml(e.mensaje || '')}</div>
           </div>
-          <a class="report-link" href="${escapeHtml(e.url)}" target="_blank" rel="noopener noreferrer">Abrir ↗</a>
+          <div class="report-links">
+            <a class="report-link" href="${escapeHtml(e.url)}" target="_blank" rel="noopener noreferrer">Consultar ↗</a>
+            ${showPago ? `<a class="report-link pay" href="${escapeHtml(e.pagoUrl)}" target="_blank" rel="noopener noreferrer">Pagar ↗</a>` : ''}
+          </div>
         </div>`;
     })
     .join('');
@@ -420,7 +413,7 @@ function renderEntityReportHtml(result) {
       <div class="report-summary">
         <span class="ent-pill ent-ok">${Number(r.sinMultas || 0)} sin multas</span>
         <span class="ent-pill ent-warn">${Number(r.conMultas || 0)} con multas</span>
-        <span class="ent-pill ent-online">${Number(r.enLineaManual || 0)} en línea (manual)</span>
+        <span class="ent-pill ent-online">${Number(r.enLinea || r.enLineaManual || 0)} en línea</span>
         <span class="ent-pill ent-down">${Number(r.caidas || 0)} caída(s)</span>
       </div>
       <div class="report-list">${rows}</div>
@@ -660,7 +653,9 @@ function renderEntitiesList(filterText = '') {
   $('entities-list').innerHTML = filtered.length
     ? filtered
         .map(
-          (e) => `
+          (e) => {
+            const showPago = e.pagoUrl && e.pagoUrl !== e.url;
+            return `
         <div class="entity-row">
           <div class="entity-info">
             <div class="entity-top">
@@ -669,8 +664,12 @@ function renderEntitiesList(filterText = '') {
             </div>
             <p class="entity-desc">${escapeHtml(e.name)} • ${escapeHtml(e.area)}</p>
           </div>
-          <a class="entity-link" href="${escapeHtml(e.url)}" target="_blank" rel="noopener noreferrer">Abrir ↗</a>
-        </div>`
+          <div class="report-links">
+            <a class="entity-link" href="${escapeHtml(e.url)}" target="_blank" rel="noopener noreferrer">Consultar ↗</a>
+            ${showPago ? `<a class="entity-link pay" href="${escapeHtml(e.pagoUrl)}" target="_blank" rel="noopener noreferrer">Pagar ↗</a>` : ''}
+          </div>
+        </div>`;
+          }
         )
         .join('')
     : '<p class="hint-text" style="text-align:center;padding:18px;">No se encontraron entidades con ese filtro.</p>';
@@ -764,7 +763,6 @@ async function init() {
   $('cfg-client-id').value = cfg.clientId;
   pingBackend();
 
-  $('btn-google-login').addEventListener('click', startGoogleLogin);
   $('btn-save-cfg').addEventListener('click', () => {
     saveConfig($('cfg-api-url').value || DEFAULT_API_URL, $('cfg-client-id').value || DEFAULT_GOOGLE_CLIENT_ID);
     showBanner('Configuración guardada.', 'ok');
@@ -779,11 +777,9 @@ async function init() {
     closeAllPopovers();
     if (wasHidden) $('overflow-popover').classList.remove('hidden');
   });
-  $('btn-avatar').addEventListener('click', (e) => {
-    e.stopPropagation();
-    const wasHidden = $('profile-popover').classList.contains('hidden');
-    closeAllPopovers();
-    if (wasHidden) $('profile-popover').classList.remove('hidden');
+  $('btn-top-icon')?.addEventListener('click', () => {
+    const active = selectedFilterId !== 'ALL' ? combinations.find((c) => c.id === selectedFilterId) : combinations[0];
+    openEntitiesModal(active || null);
   });
   document.addEventListener('click', () => closeAllPopovers());
 
@@ -874,20 +870,6 @@ async function init() {
   $('combo-form').addEventListener('submit', handleComboSubmit);
   $('combo-list').addEventListener('click', handleListClick);
 
-  $('btn-logout').addEventListener('click', () => {
-    const token = session?.accessToken;
-    if (token) {
-      fetch(`https://oauth2.googleapis.com/revoke?token=${encodeURIComponent(token)}`, { method: 'POST' }).catch(() => {});
-    }
-    saveSession(null);
-    combinations = [];
-    checkResults = {};
-    selectedFilterId = 'ALL';
-    closeAllPopovers();
-    showAuth();
-  });
-
-  // Scroll-to-top button
   window.addEventListener('scroll', () => {
     $('btn-scroll-top').classList.toggle('hidden', window.scrollY < 260);
   });
@@ -903,30 +885,11 @@ async function init() {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
 
-  try {
-    const oauthSession = await consumeOAuthCallback();
-    if (oauthSession) {
-      await callApi('sync_user');
-      showDashboard();
-      await loadCombinations();
-      showBanner('Sesión iniciada con Google.', 'ok');
-      return;
-    }
-  } catch (err) {
-    showBanner(err.message, 'err');
-  }
-
-  const saved = loadSession();
-  if (saved?.accessToken) {
-    session = saved;
-    showDashboard();
-    loadCombinations().catch(() => {
-      saveSession(null);
-      showAuth();
-    });
-  } else {
-    showAuth();
-  }
+  // Abrir directamente la aplicación sin exigir inicio de sesión
+  loadCombinations().catch((err) => {
+    showBanner(`No se pudieron cargar las combinaciones: ${err.message}`, 'err');
+    renderCombinations();
+  });
 }
 
 init();

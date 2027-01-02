@@ -16,80 +16,8 @@
 <body>
   <div id="banner" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <!-- Pantalla de acceso (mismo estilo exacto que Listas de Compras) -->
-  <section id="auth-view" class="auth-screen">
-    <div class="auth-inner">
-      <div class="auth-logo-wrap">
-        <img src="./icon.svg" alt="Alerta Multas" class="auth-logo" />
-      </div>
-      <h1 class="auth-title">Alerta Multas</h1>
-      <p class="auth-desc">
-        Organiza tus placas y cédulas, monitorea citaciones en tiempo real y recibe alertas automáticas en tu correo.
-      </p>
-
-      <div class="auth-features">
-        <div class="auth-feature-card">
-          <div class="auth-feature-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-              <polyline points="14 2 14 8 20 8"/>
-              <line x1="8" y1="13" x2="16" y2="13"/>
-              <line x1="8" y1="17" x2="13" y2="17"/>
-            </svg>
-          </div>
-          <div>
-            <strong>100 % en Google Sheets</strong>
-            <p>Tus combinaciones y revisiones se guardan en tu hoja de Google.</p>
-          </div>
-        </div>
-
-        <div class="auth-feature-card">
-          <div class="auth-feature-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-              <circle cx="9" cy="7" r="4"/>
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-              <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-            </svg>
-          </div>
-          <div>
-            <strong>Alertas aisladas</strong>
-            <p>Cada correo recibe únicamente las multas de su propia combinación.</p>
-          </div>
-        </div>
-
-        <div class="auth-feature-card">
-          <div class="auth-feature-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="9"/>
-              <polyline points="12 7 12 12 15.5 14"/>
-            </svg>
-          </div>
-          <div>
-            <strong>Revisión automática</strong>
-            <p>Verifica placas, cédulas y correos cada hora sin esfuerzo.</p>
-          </div>
-        </div>
-      </div>
-
-      <button id="btn-google-login" class="btn-google-teal" type="button">
-        <span class="google-badge">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path fill="#4285F4" d="M23.52 12.27c0-.85-.08-1.68-.22-2.48H12v4.69h6.46a5.52 5.52 0 0 1-2.4 3.62v3.01h3.88c2.27-2.09 3.58-5.17 3.58-8.84z"/>
-            <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.94-2.9l-3.88-3.01c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.76-2.11-6.7-4.95H1.29v3.1A12 12 0 0 0 12 24z"/>
-            <path fill="#FBBC05" d="M5.3 14.29a7.18 7.18 0 0 1 0-4.58v-3.1H1.29a12 12 0 0 0 0 10.78l4.01-3.1z"/>
-            <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.43-3.43A11.96 11.96 0 0 0 12 0 12 12 0 0 0 1.29 6.61l4.01 3.1C6.24 6.87 8.88 4.76 12 4.76z"/>
-          </svg>
-        </span>
-        <span>Continuar con Google</span>
-      </button>
-
-      <p class="auth-footnote">Tus datos se guardan exclusivamente en tu Google Drive.</p>
-    </div>
-  </section>
-
-  <!-- Aplicación principal -->
-  <div id="dashboard-view" class="app-shell hidden">
+  <!-- Aplicación principal (acceso directo, sin inicio de sesión) -->
+  <div id="dashboard-view" class="app-shell">
     <!-- Topbar estilo Listas de Compras -->
     <header class="topbar">
       <div class="topbar-left">
@@ -157,24 +85,9 @@
           </svg>
         </button>
 
-        <div class="menu-anchor">
-          <button id="btn-avatar" class="avatar-btn" type="button" aria-label="Perfil">A</button>
-          <div id="profile-popover" class="popover-menu popover-right hidden">
-            <div class="profile-head">
-              <strong id="user-name-label">—</strong>
-              <span id="user-email-label">—</span>
-            </div>
-            <div class="popover-divider"></div>
-            <button id="btn-logout" class="popover-item danger" type="button">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-                <polyline points="16 17 21 12 16 7"/>
-                <line x1="21" y1="12" x2="9" y2="12"/>
-              </svg>
-              <span>Cerrar sesión</span>
-            </button>
-          </div>
-        </div>
+        <button id="btn-top-icon" class="avatar-btn" type="button" title="Alerta Multas" aria-label="Alerta Multas">
+          <img src="./icon.svg" alt="Alerta Multas" />
+        </button>
       </div>
     </header>
 
