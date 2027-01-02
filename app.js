@@ -91,10 +91,32 @@ function getComboPlacas(c) {
   return c.placas && c.placas.length ? c.placas : splitList(c.placa);
 }
 
-function getComboCedulasMask(c) {
-  return c.cedulasEnmascaradas && c.cedulasEnmascaradas.length
-    ? c.cedulasEnmascaradas
-    : splitList(c.cedulaEnmascarada);
+const TRANSIT_ENTITIES = [
+  { code: 'ANT', name: 'Agencia Nacional de Tránsito', area: 'Nacional', url: 'https://consultaweb.ant.gob.ec/PortalWEB/paginas/clientes/clp_criterio_consulta.jsp', mode: 'auto', modeLabel: 'Automática cada hora' },
+  { code: 'CTE', name: 'Comisión de Tránsito del Ecuador', area: 'Red vial estatal (vía ANT / gob.ec)', url: 'https://www.gob.ec/ant/tramites/consulta-citaciones-multas-transito', mode: 'official', modeLabel: 'Integrada ANT' },
+  { code: 'ATM', name: 'Autoridad de Tránsito Municipal', area: 'Guayaquil', url: 'https://www.atm.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
+  { code: 'ATD', name: 'Autoridad de Tránsito de Durán', area: 'Durán', url: 'https://www.consultamultas.atd.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
+  { code: 'ATM D', name: 'Autoridad de Tránsito Municipal de Daule', area: 'Daule', url: 'https://www.atmdaule.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
+  { code: 'ATV', name: 'Empresa Pública de Tránsito y Vigilancia', area: 'Samborondón', url: 'https://www.atv.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
+  { code: 'AMT', name: 'Agencia Metropolitana de Tránsito', area: 'Quito', url: 'https://www.quito.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
+  { code: 'EMOV EP', name: 'Empresa Pública de Movilidad', area: 'Cuenca', url: 'https://www.emov.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
+  { code: 'MOVIDELNOR', name: 'Mancomunidad de Tránsito del Norte', area: 'Imbabura, Carchi, Esmeraldas, Sucumbíos', url: 'https://movidelnor.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
+  { code: 'PORTOVIAL', name: 'Portovial EP', area: 'Portoviejo', url: 'https://servicios.portovial.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
+  { code: 'GAD Ambato', name: 'Dirección de Movilidad Ambato', area: 'Ambato', url: 'https://ambato.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
+  { code: 'Rio Servicios', name: 'Gestión de Movilidad Riobamba', area: 'Riobamba', url: 'https://rioservicios.gadmriobamba.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
+  { code: 'UCOT / Loja', name: 'Municipio de Loja', area: 'Loja', url: 'https://www.loja.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
+  { code: 'Machala EP', name: 'Movilidad Machala EP', area: 'Machala', url: 'https://www.movilidadmachala.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
+  { code: 'EPMT-SD', name: 'Empresa Pública Municipal de Transporte', area: 'Santo Domingo', url: 'https://www.epmtsd.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
+  { code: 'Manta EP', name: 'Movilidad Manta EP', area: 'Manta', url: 'https://movilidadmanta.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' },
+  { code: 'ACT / EMOVIM', name: 'Autoridad de Control de Tránsito', area: 'Milagro', url: 'https://movilidad.act.gob.ec/portal-servicios', mode: 'official', modeLabel: 'Portal oficial' },
+  { code: 'Transvial EP', name: 'Tránsito y Seguridad Vial', area: 'Babahoyo', url: 'https://transvialep.gob.ec/', mode: 'official', modeLabel: 'Portal oficial' }
+];
+
+function getComboCedulas(c) {
+  if (c.cedulas && c.cedulas.length) return c.cedulas;
+  if (c.cedula) return splitList(c.cedula);
+  if (c.cedulasEnmascaradas && c.cedulasEnmascaradas.length) return c.cedulasEnmascaradas;
+  return splitList(c.cedulaEnmascarada);
 }
 
 function getComboCorreos(c) {
@@ -278,10 +300,14 @@ function openComboModal(combo = null) {
 
   if (combo) {
     resetMultiInputs('placas-inputs', 'placa', getComboPlacas(combo));
-    resetMultiInputs('cedulas-inputs', 'cedula', getComboCedulasMask(combo).map(() => ''));
-    // Nota: por privacidad la API solo devuelve cédula enmascarada; permite ingresar nuevas o dejarlas si no se cambian
-    $('cedulas-inputs').querySelector('input').placeholder =
-      `Actual: ${combo.cedulaEnmascarada || '—'} (deja vacío para conservar)`;
+    const cedulasActuales = (combo.cedulas && combo.cedulas.length)
+      ? combo.cedulas
+      : splitList(combo.cedula);
+    resetMultiInputs('cedulas-inputs', 'cedula', cedulasActuales.length ? cedulasActuales : ['']);
+    if (!cedulasActuales.length && combo.cedulaEnmascarada) {
+      $('cedulas-inputs').querySelector('input').placeholder =
+        `Actual: ${combo.cedulaEnmascarada} (deja vacío para conservar)`;
+    }
     resetMultiInputs('correos-inputs', 'correo', getComboCorreos(combo));
   } else {
     resetMultiInputs('placas-inputs', 'placa', ['']);
@@ -385,7 +411,7 @@ function renderCombinations() {
   list.innerHTML = visible
     .map((c) => {
       const placas = getComboPlacas(c);
-      const cedulas = getComboCedulasMask(c);
+      const cedulas = getComboCedulas(c);
       const correos = getComboCorreos(c);
       const isCollapsed = Boolean(collapsedIds[c.id]);
       const pendingCount = Number(c.ultimoTotalPendientes || 0);
@@ -459,7 +485,10 @@ function renderCombinations() {
             ${feedbackHtml}
             <div class="card-footer-bar">
               <span class="last-check-text">Última revisión: ${escapeHtml(c.ultimaRevision || 'Aún no revisada')}</span>
-              <button class="btn-verify" data-action="check" data-id="${escapeHtml(c.id)}" type="button">Verificar ahora</button>
+              <div style="display:flex;gap:8px;align-items:center;">
+                <button class="btn-secondary-sm" data-action="entities" data-id="${escapeHtml(c.id)}" type="button">Entidades ↗</button>
+                <button class="btn-verify" data-action="check" data-id="${escapeHtml(c.id)}" type="button">Verificar ahora</button>
+              </div>
             </div>
           </div>
         `;
@@ -575,11 +604,71 @@ async function checkSingleCombo(id, btnEl = null) {
   }
 }
 
+function renderEntitiesList(filterText = '') {
+  const q = filterText.trim().toLowerCase();
+  const filtered = q
+    ? TRANSIT_ENTITIES.filter(
+        (e) =>
+          e.code.toLowerCase().includes(q) ||
+          e.name.toLowerCase().includes(q) ||
+          e.area.toLowerCase().includes(q)
+      )
+    : TRANSIT_ENTITIES;
+
+  $('entities-list').innerHTML = filtered.length
+    ? filtered
+        .map(
+          (e) => `
+        <div class="entity-row">
+          <div class="entity-info">
+            <div class="entity-top">
+              <span class="entity-code">${escapeHtml(e.code)}</span>
+              <span class="entity-badge ${e.mode}">${escapeHtml(e.modeLabel)}</span>
+            </div>
+            <p class="entity-desc">${escapeHtml(e.name)} • ${escapeHtml(e.area)}</p>
+          </div>
+          <a class="entity-link" href="${escapeHtml(e.url)}" target="_blank" rel="noopener noreferrer">Abrir ↗</a>
+        </div>`
+        )
+        .join('')
+    : '<p class="hint-text" style="text-align:center;padding:18px;">No se encontraron entidades con ese filtro.</p>';
+}
+
+function openEntitiesModal(combo = null) {
+  closeAllPopovers();
+  const bar = $('entities-quick-copy');
+  if (combo) {
+    const chips = [
+      ...getComboPlacas(combo).map((p) => ({ label: `Placa: ${p}`, val: p })),
+      ...getComboCedulas(combo).map((d) => ({ label: `Cédula: ${d}`, val: d }))
+    ];
+    if (chips.length) {
+      bar.innerHTML = `<span class="quick-copy-label">Copiar rápido:</span>` + chips
+        .map((ch) => `<button class="copy-chip" data-copy="${escapeHtml(ch.val)}" type="button">${escapeHtml(ch.label)}</button>`)
+        .join('');
+      bar.classList.remove('hidden');
+    } else {
+      bar.classList.add('hidden');
+    }
+  } else {
+    bar.classList.add('hidden');
+  }
+  $('entities-search').value = '';
+  renderEntitiesList('');
+  $('entities-modal').classList.remove('hidden');
+}
+
 async function handleListClick(e) {
   const btn = e.target.closest('button[data-action]');
   if (!btn) return;
   const action = btn.dataset.action;
   const id = btn.dataset.id;
+
+  if (action === 'entities') {
+    const combo = combinations.find((c) => c.id === id) || null;
+    openEntitiesModal(combo);
+    return;
+  }
 
   if (action === 'new-combo') {
     openComboModal(null);
@@ -659,6 +748,10 @@ async function init() {
   // Overflow menu actions
   $('menu-add-combo').addEventListener('click', () => openComboModal(null));
   $('menu-check-all').addEventListener('click', handleCheckAll);
+  $('menu-entities').addEventListener('click', () => {
+    const active = selectedFilterId !== 'ALL' ? combinations.find((c) => c.id === selectedFilterId) : combinations[0];
+    openEntitiesModal(active || null);
+  });
   $('menu-advanced').addEventListener('click', () => {
     closeAllPopovers();
     pingBackend();
@@ -677,6 +770,25 @@ async function init() {
   });
 
   // Buttons
+  $('btn-open-entities').addEventListener('click', () => {
+    const active = selectedFilterId !== 'ALL' ? combinations.find((c) => c.id === selectedFilterId) : combinations[0];
+    openEntitiesModal(active || null);
+  });
+  $('btn-close-entities').addEventListener('click', () => $('entities-modal').classList.add('hidden'));
+  $('entities-modal').addEventListener('click', (e) => {
+    if (e.target === $('entities-modal')) $('entities-modal').classList.add('hidden');
+  });
+  $('entities-search').addEventListener('input', (e) => renderEntitiesList(e.target.value));
+  $('entities-quick-copy').addEventListener('click', async (e) => {
+    const chip = e.target.closest('button[data-copy]');
+    if (!chip) return;
+    try {
+      await navigator.clipboard.writeText(chip.dataset.copy);
+      showBanner(`Copiado: ${chip.dataset.copy}`, 'ok');
+    } catch {
+      showBanner(`Valor: ${chip.dataset.copy}`, 'ok');
+    }
+  });
   $('btn-top-add').addEventListener('click', () => openComboModal(null));
   $('btn-pill-add').addEventListener('click', () => openComboModal(null));
   $('btn-top-refresh').addEventListener('click', () => {

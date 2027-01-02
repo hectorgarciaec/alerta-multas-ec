@@ -948,6 +948,145 @@ input:focus {
 .toast.ok { background: var(--teal-dark); color: #ffffff; }
 .toast.err { background: var(--danger); color: #ffffff; }
 
+.tabs-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.modal-wide {
+  max-width: 580px;
+}
+
+.quick-copy-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 10px 12px;
+  background: var(--teal-soft);
+  border: 1px solid var(--teal-border);
+  border-radius: 12px;
+  margin-bottom: 12px;
+  align-items: center;
+}
+
+.quick-copy-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--teal-dark);
+  margin-right: 4px;
+}
+
+.copy-chip {
+  border: 1px solid var(--teal-border);
+  background: #ffffff;
+  color: var(--teal-dark);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.copy-chip:hover {
+  background: var(--teal);
+  color: #ffffff;
+}
+
+.entities-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 56dvh;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.entity-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  background: #ffffff;
+}
+
+.entity-info {
+  min-width: 0;
+}
+
+.entity-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.entity-code {
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.entity-badge {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+
+.entity-badge.auto {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.entity-badge.official {
+  background: var(--teal-soft);
+  color: var(--teal-dark);
+}
+
+.entity-desc {
+  margin: 3px 0 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.entity-link {
+  text-decoration: none;
+  border: 1px solid var(--teal-border);
+  background: #ffffff;
+  color: var(--teal);
+  border-radius: 9px;
+  padding: 7px 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.entity-link:hover {
+  background: var(--teal);
+  color: #ffffff;
+}
+
+.btn-secondary-sm {
+  border: 1px solid var(--border);
+  background: #ffffff;
+  color: #334155;
+  border-radius: 10px;
+  padding: 7px 12px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-secondary-sm:hover {
+  background: var(--border-soft);
+}
+
 .hidden { display: none !important; }
 
 @media (max-width: 520px) {
